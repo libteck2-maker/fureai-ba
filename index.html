@@ -118,6 +118,8 @@
   .card h3 { font-size: 15px; margin-bottom: 4px; color: #6b4423; }
   .card .sub { font-size: 12px; color: #7a7a5f; }
   .card .first { font-size: 14px; margin-top: 4px; }
+  .notice-date { font-size: 12px; color: #0a6531; font-weight: bold; margin-bottom: 4px; }
+  .notice-body { font-size: 14px; line-height: 1.5; }
   .photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .badgegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -208,6 +210,7 @@
     <button data-go="badges">バッジ</button>
     <button data-go="game">ゲームコーナー</button>
     <button data-go="photos">しゃしん</button>
+    <button data-go="notices">おしらせ</button>
     <button data-go="settings">せってい</button>
     <button data-go="home">マップへもどる</button>
   </div>
@@ -305,6 +308,15 @@
       <button class="dangerbtn" id="btn-wipe">端末の記録を消す（ログアウト）</button>
     </div>
   </div>
+</div>
+
+<!-- おしらせ -->
+<div class="screen" id="notices">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">おしらせ</span>
+  </div>
+  <div class="body-pad" id="notices-body"></div>
 </div>
 
 <!-- キャラポップアップ -->
@@ -452,7 +464,7 @@ function marksOn(day) {
 }
 
 /* ===== 画面遷移 ===== */
-var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "settings"];
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "settings", "notices"];
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
@@ -462,7 +474,7 @@ function show(name) {
 }
 function renderAll() {
   if (!state.data) return;
-  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderSettings();
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderSettings(); renderNotices();
 }
 
 /* ===== ドット絵キャラ ===== */
@@ -1127,6 +1139,26 @@ function renderGame() {
 }
 
 /* ===== 設定 ===== */
+/* ===== おしらせ（更新履歴） ===== */
+var NOTICES = [
+  { date: "2026-11-26", text: "見た目をモコのモック（GB風の構図×明るい色）に寄せて作り直した" },
+  { date: "2026-11-26", text: "ふれあい場（仮）v1を公開。トーク・写真送ってね・個人マーク・日記・バッジ帳・ゲームコーナーが使える" }
+];
+function renderNotices() {
+  var box = $("notices-body");
+  box.innerHTML = "";
+  NOTICES.forEach(function (n) {
+    var c = document.createElement("div");
+    c.className = "card";
+    var d = document.createElement("div");
+    d.className = "notice-date"; d.textContent = n.date;
+    var t = document.createElement("div");
+    t.className = "notice-body"; t.textContent = n.text;
+    c.appendChild(d); c.appendChild(t);
+    box.appendChild(c);
+  });
+}
+
 function renderSettings() {
   $("who-shun").style.background = state.me === "shun" ? "#bfe3a8" : "#fff";
   $("who-ari").style.background = state.me === "ari" ? "#ffd9e8" : "#fff";
