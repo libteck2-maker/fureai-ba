@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6b3a">
+<title>ふれあい場（仮）</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"ふれあい場","short_name":"ふれあい場","display":"standalone","background_color":"#f3ecd9","theme_color":"#2f6b3a","start_url":"."}'>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-weight: 700; background: #f3ecd9; color: #2c3a2e;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font-family: inherit; font-weight: 700; cursor: pointer; }
+  input, textarea, select { font-family: inherit; font-weight: 700; }
+
+  .screen { display: none; min-height: 100dvh; flex-direction: column; }
+  .screen.on { display: flex; }
+
+  /* ===== ゲート ===== */
+  #gate { align-items: center; justify-content: center; padding: 24px; background: #79b657; }
+  .gate-box { background: #fffdf4; border: 4px solid #2f6b3a; border-radius: 6px; padding: 28px 22px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.18); }
+  .gate-box h1 { font-size: 22px; margin-bottom: 6px; color: #2f6b3a; }
+  .gate-box p { font-size: 13px; color: #6b7a6d; margin-bottom: 16px; }
+  .gate-box input { width: 100%; padding: 12px; font-size: 16px; border: 3px solid #2f6b3a; border-radius: 6px; margin-bottom: 12px; background: #fff; }
+  .bigbtn { background: #2f6b3a; color: #fff; border: none; border-radius: 6px; padding: 12px 20px; font-size: 16px; width: 100%; box-shadow: 0 4px 0 #1e4626; }
+  .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1e4626; }
+  .who-row { display: flex; gap: 10px; }
+  .who-row button { flex: 1; padding: 14px 6px; font-size: 16px; border-radius: 6px; border: 3px solid #2f6b3a; background: #fff; color: #2f6b3a; }
+  .err { color: #c0392b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+
+  /* ===== 共通ヘッダ ===== */
+  .topbar { background: #2f6b3a; color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 30; }
+  .topbar .ttl { font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar button { background: #fffdf4; color: #2f6b3a; border: none; border-radius: 6px; padding: 7px 12px; font-size: 13px; }
+  .wdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; vertical-align: -1px; margin-right: 4px; }
+
+  /* ===== 世界マップ ===== */
+  #mapwrap { padding: 10px; }
+  #map { position: relative; width: 100%; aspect-ratio: 4 / 3.4; border: 4px solid #2f6b3a; border-radius: 6px; overflow: hidden;
+    background:
+      repeating-conic-gradient(#8fce6e 0% 25%, #84c662 0% 50%) 0 0 / 44px 44px; }
+  .bldg { position: absolute; cursor: pointer; }
+  .bldg .roof { border: 3px solid rgba(0,0,0,.25); border-bottom: none; border-radius: 4px 4px 0 0; }
+  .bldg .wall { background: #fff3d6; border: 3px solid rgba(0,0,0,.25); position: relative; }
+  .bldg .door { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 22%; height: 52%; background: #8a5a2b; border: 2px solid rgba(0,0,0,.3); border-bottom: none; border-radius: 4px 4px 0 0; }
+  .bldg .sign { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: #fffdf4; border: 2px solid #2f6b3a; color: #2f6b3a; font-size: 10px; padding: 1px 6px; border-radius: 8px; white-space: nowrap; z-index: 5; }
+  .path { position: absolute; background: #e8d194; }
+  .pond { position: absolute; background: #6fc3df; border: 3px solid #3f96b4; border-radius: 50%; }
+  .tree { position: absolute; border-radius: 50%; background: #3e8e4f; border: 3px solid #2f6b3a; }
+  .flowerbed { position: absolute; background: #a5713f; border: 3px solid #7d5227; border-radius: 6px; cursor: pointer; }
+  .flower { position: absolute; width: 9px; height: 9px; border-radius: 50%; border: 2px solid rgba(0,0,0,.15); }
+  .char { position: absolute; cursor: pointer; z-index: 8; }
+  .char .px { position: relative; width: 1px; height: 1px; }
+  .char .cname { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(255,253,244,.92); border: 2px solid #2f6b3a; border-radius: 8px; padding: 0 5px; white-space: nowrap; color: #2f6b3a; }
+  .char .cbadge { position: absolute; right: -10px; top: -8px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .today-band { margin: 0 10px 10px; background: #fffdf4; border: 3px solid #2f6b3a; border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+  .today-band .lb { font-size: 11px; color: #6b7a6d; display: block; margin-bottom: 2px; }
+  #fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; background: #e8873a; color: #fff; border: 3px solid #b85f14; border-radius: 999px; padding: 13px 20px; font-size: 15px; box-shadow: 0 5px 0 rgba(0,0,0,.2); }
+  #fab:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+
+  /* ===== メニュー ===== */
+  #menu { position: fixed; inset: 0; background: rgba(30,50,32,.45); display: none; z-index: 60; align-items: flex-start; justify-content: flex-end; }
+  #menu.on { display: flex; }
+  .menu-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 4px; margin: 54px 12px 0 0; width: 210px; padding: 8px; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  .menu-box button { display: block; width: 100%; text-align: left; background: none; border: none; font-size: 17px; padding: 11px 10px; color: #20303c; border-radius: 4px; }
+  .menu-box button:active { background: #ffe9a8; }
+  .menu-box button::before { content: "▶ "; color: #c0392b; font-size: 12px; visibility: hidden; }
+  .menu-box button:active::before { visibility: visible; }
+
+  /* ===== トーク ===== */
+  #talklist { flex: 1; overflow-y: auto; padding: 12px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .daysep { align-self: center; background: #d9e6c8; color: #46603f; font-size: 11px; padding: 2px 10px; border-radius: 999px; margin: 6px 0 2px; }
+  .msg { max-width: 78%; padding: 8px 11px; border-radius: 12px; font-size: 15px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; }
+  .msg.me { align-self: flex-end; background: #bfe3a8; border: 2px solid #7cb45e; border-bottom-right-radius: 3px; }
+  .msg.you { align-self: flex-start; background: #fffdf4; border: 2px solid #cbbfa3; border-bottom-left-radius: 3px; }
+  .msg .who { display: block; font-size: 10px; color: #6b7a6d; margin-bottom: 2px; }
+  .msg .tm { display: block; font-size: 10px; color: #8a978c; text-align: right; margin-top: 3px; }
+  .msg img, .msg video { max-width: 100%; border-radius: 8px; display: block; }
+  .reqbanner { margin: 10px 10px 0; background: #ffe1e1; border: 3px solid #c0392b; color: #8c2b20; border-radius: 6px; padding: 9px 12px; font-size: 13px; }
+  .reqbanner.wait { background: #fff3cd; border-color: #d9a514; color: #7a5b00; }
+  #composer { background: #fffdf4; border-top: 3px solid #2f6b3a; padding: 8px; display: flex; gap: 6px; align-items: flex-end; position: sticky; bottom: 0; }
+  #composer textarea { flex: 1; border: 2px solid #b9c9ae; border-radius: 8px; padding: 9px; font-size: 15px; resize: none; max-height: 90px; background: #fff; }
+  #composer button { border: 2px solid #2f6b3a; background: #fff; color: #2f6b3a; border-radius: 8px; padding: 9px 8px; font-size: 12px; white-space: nowrap; }
+  #composer button.send { background: #2f6b3a; color: #fff; }
+  #composer button:disabled { opacity: .35; }
+
+  /* ===== 一覧系 ===== */
+  .body-pad { padding: 12px 10px 90px; flex: 1; overflow-y: auto; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { border: 2px solid #2f6b3a; background: #fff; color: #2f6b3a; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+  .chip.on { background: #2f6b3a; color: #fff; }
+  .chip:disabled { opacity: .4; }
+  .card { background: #fffdf4; border: 3px solid #cbbfa3; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .card.tap { cursor: pointer; }
+  .card h3 { font-size: 15px; margin-bottom: 4px; }
+  .card .sub { font-size: 12px; color: #6b7a6d; }
+  .card .first { font-size: 14px; margin-top: 4px; }
+  .photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 2px solid #cbbfa3; }
+  .badgegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .badgeitem { text-align: center; padding: 12px 4px 10px; background: #fffdf4; border: 3px solid #cbbfa3; border-radius: 8px; }
+  .badgeitem .bic { width: 52px; height: 52px; margin: 0 auto 6px; border-radius: 50%; border: 3px solid rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; }
+  .badgeitem.off .bic { background: #9aa39c !important; filter: grayscale(1); opacity: .55; }
+  .badgeitem.off .bname { color: #9aa39c; }
+  .badgeitem .bname { font-size: 12px; line-height: 1.3; }
+  .badgeitem .bsub { font-size: 10px; color: #6b7a6d; }
+  .badgeitem.got { cursor: pointer; }
+
+  /* ===== やりたいこと ===== */
+  .wish { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 2px dashed #d8cfb4; }
+  .wish:last-child { border-bottom: none; }
+  .wish .wt { flex: 1; font-size: 14px; }
+  .wish .wt .wb { font-size: 10px; color: #6b7a6d; display: block; }
+  .stars { display: flex; gap: 2px; }
+  .stars button { background: none; border: none; font-size: 20px; color: #cfc39f; padding: 0 1px; }
+  .stars button.fill { color: #e8a812; }
+  .wish .donebtn { background: #e8873a; color: #fff; border: 2px solid #b85f14; border-radius: 6px; padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+  .wish .donetag { color: #2f6b3a; font-size: 12px; white-space: nowrap; }
+  iframe#gachaframe { width: 100%; height: 68dvh; border: 3px solid #2f6b3a; border-radius: 8px; background: #fff; }
+
+  /* ===== 設定・マーク ===== */
+  .setrow { margin-bottom: 18px; }
+  .setrow .lb { font-size: 12px; color: #6b7a6d; margin-bottom: 6px; display: block; }
+  .setrow input { width: 100%; padding: 11px; font-size: 15px; border: 2px solid #b9c9ae; border-radius: 6px; background: #fff; }
+  .markrow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .markbtn { border: 3px solid #cbbfa3; background: #fff; border-radius: 8px; padding: 8px 6px; font-size: 12px; flex: 1; min-width: 60px; text-align: center; }
+  .markbtn .mdot { display: block; width: 26px; height: 26px; border-radius: 50%; margin: 0 auto 4px; border: 2px solid rgba(0,0,0,.2); }
+  .markbtn.on { border-color: #2f6b3a; background: #eef7e2; }
+  .plainbtn { background: #fff; border: 2px solid #2f6b3a; color: #2f6b3a; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+  .dangerbtn { background: #fff; border: 2px solid #c0392b; color: #c0392b; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+
+  /* ===== ポップアップ ===== */
+  #popup { position: fixed; inset: 0; background: rgba(30,50,32,.45); display: none; z-index: 70; align-items: center; justify-content: center; padding: 20px; }
+  #popup.on { display: flex; }
+  .pop-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 6px; width: 100%; max-width: 320px; padding: 18px; text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  .pop-box .pmark { width: 64px; height: 64px; border-radius: 50%; margin: 8px auto; border: 3px solid rgba(0,0,0,.2); }
+  .pop-box h3 { font-size: 17px; }
+  .pop-box .plv { font-size: 15px; margin-bottom: 10px; }
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #20303c; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; display: none; z-index: 90; max-width: 88vw; text-align: center; }
+  .empty { text-align: center; color: #6b7a6d; font-size: 14px; padding: 30px 10px; }
+</style>
+</head>
+<body>
+
+<!-- ゲート -->
+<div class="screen on" id="gate">
+  <div class="gate-box" id="gate-secret">
+    <h1>ふれあい場（仮）</h1>
+    <p>ふたりだけの場所。合言葉を入れてね。</p>
+    <input type="password" id="secret-in" placeholder="合言葉" autocomplete="off">
+    <button class="bigbtn" id="gate-go">はいる</button>
+    <div class="err" id="gate-err"></div>
+  </div>
+  <div class="gate-box" id="gate-who" style="display:none">
+    <h1>あなたは どっち？</h1>
+    <p>この端末を使う人を選んでね（あとで設定で変えられる）。</p>
+    <div class="who-row">
+      <button data-who="shun">しゅんや</button>
+      <button data-who="ari">ありさ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ホーム（世界マップ） -->
+<div class="screen" id="home">
+  <div class="topbar">
+    <span class="ttl" id="home-status">Lv.1</span>
+    <button id="btn-reload">↻ よみこみ</button>
+    <button id="btn-menu">メニュー</button>
+  </div>
+  <div id="mapwrap"><div id="map"></div></div>
+  <div class="today-band"><span class="lb">きょうのふたり</span><span id="today-line">…</span></div>
+</div>
+<button id="fab" style="display:none">＋ かく・のせる</button>
+
+<!-- メニュー -->
+<div id="menu">
+  <div class="menu-box">
+    <button data-go="talk">とーく</button>
+    <button data-go="diary">にっき</button>
+    <button data-go="badges">バッジ</button>
+    <button data-go="game">ゲームコーナー</button>
+    <button data-go="photos">しゃしん</button>
+    <button data-go="settings">せってい</button>
+    <button data-go="home">マップへもどる</button>
+  </div>
+</div>
+
+<!-- トーク -->
+<div class="screen" id="talk">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">とーく</span>
+    <button id="btn-photoreq">写真送ってね</button>
+  </div>
+  <div id="reqarea"></div>
+  <div id="talklist"></div>
+  <div id="composer">
+    <button id="btn-cam">さつえい</button>
+    <button id="btn-alb">しゃしん</button>
+    <button id="btn-vid">どうが</button>
+    <textarea id="msg-in" rows="1" placeholder="メッセージ"></textarea>
+    <button class="send" id="btn-send">おくる</button>
+  </div>
+  <input type="file" id="in-cam" accept="image/*" capture="environment" style="display:none">
+  <input type="file" id="in-alb" accept="image/*" style="display:none">
+  <input type="file" id="in-vid" accept="video/*" style="display:none">
+</div>
+
+<!-- 日記 -->
+<div class="screen" id="diary">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">にっき</span>
+  </div>
+  <div class="body-pad" id="diary-body"></div>
+</div>
+
+<!-- 日記詳細 -->
+<div class="screen" id="diaryday">
+  <div class="topbar">
+    <button id="btn-diaryback">← にっき</button>
+    <span class="ttl" id="diaryday-ttl">にっき</span>
+  </div>
+  <div class="body-pad" id="diaryday-body"></div>
+</div>
+
+<!-- バッジ -->
+<div class="screen" id="badges">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">バッジ</span>
+  </div>
+  <div class="body-pad"><div class="badgegrid" id="badgegrid"></div><div id="badge-note"></div></div>
+</div>
+
+<!-- 写真 -->
+<div class="screen" id="photos">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">しゃしん</span>
+  </div>
+  <div class="body-pad" id="photos-body"></div>
+</div>
+
+<!-- ゲームコーナー -->
+<div class="screen" id="game">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">ゲームコーナー</span>
+  </div>
+  <div class="body-pad">
+    <div class="card"><h3>やりたいこと</h3><div id="wish-list"></div></div>
+    <iframe id="gachaframe" src="https://libteck2-maker.github.io/futari-gacha/" title="ガチャ"></iframe>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="screen" id="settings">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">せってい</span>
+  </div>
+  <div class="body-pad">
+    <div class="setrow"><span class="lb">わたしは</span>
+      <div class="who-row">
+        <button data-setwho="shun" id="who-shun">しゅんや</button>
+        <button data-setwho="ari" id="who-ari">ありさ</button>
+      </div>
+    </div>
+    <div class="setrow"><span class="lb">わたしのマーク（今のコンディション）</span><div class="markrow" id="my-marks"></div></div>
+    <div class="setrow"><span class="lb">合言葉</span>
+      <input type="password" id="set-secret" autocomplete="off">
+      <div style="height:8px"></div>
+      <button class="plainbtn" id="btn-setsecret">合言葉を保存</button>
+    </div>
+    <div class="setrow"><span class="lb">この端末</span>
+      <button class="dangerbtn" id="btn-wipe">端末の記録を消す（ログアウト）</button>
+    </div>
+  </div>
+</div>
+
+<!-- キャラポップアップ -->
+<div id="popup"><div class="pop-box" id="pop-box"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+var SUPABASE_URL = "https://tftdiytonolvqrygmghm.supabase.co";
+var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmdGRpeXRvbm9sdnFyeWdtZ2htIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDI3MTcsImV4cCI6MjExMDIxODcxN30.-dmP1D7iqyclrIwOE38-9FAHzau0nricWI-fj752cdk";
+var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+var NAMES = { shun: "しゅんや", ari: "ありさ" };
+var MARKS = [
+  { lv: 5, name: "ぜっこうちょう", color: "#f5b921" },
+  { lv: 4, name: "げんき",         color: "#ffd83d" },
+  { lv: 3, name: "ふつう",         color: "#f2e3c6" },
+  { lv: 2, name: "しんどい",       color: "#a8c6e8" },
+  { lv: 1, name: "げんかい",       color: "#8d99ae" }
+];
+function markOf(lv) { for (var i = 0; i < MARKS.length; i++) if (MARKS[i].lv === lv) return MARKS[i]; return MARKS[2]; }
+var WEATHERS = {
+  "はれ": "#f59e0b",
+  "はれときどきくもり": "#d9b23a",
+  "あめ": "#4a7fc9",
+  "にじ": "#e5638c"
+};
+
+var state = {
+  secret: localStorage.getItem("fa_secret") || "",
+  me: localStorage.getItem("fa_me") || "",
+  data: null,
+  mediaUrls: {},
+  screen: "gate",
+  diaryMonth: null,
+  photoMonth: null
+};
+function other() { return state.me === "shun" ? "ari" : "shun"; }
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s)
+    .split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;")
+    .split('"').join("&quot;");
+}
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.style.display = "block";
+  setTimeout(function () { t.style.display = "none"; }, 2600);
+}
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function dayLabel(day) {
+  var p = day.split("-");
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  var wk = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+  return (+p[1]) + "月" + (+p[2]) + "日（" + wk + "）";
+}
+function timeLabel(ms) {
+  var d = new Date(ms);
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+
+/* ===== 天気の簡易判定（トーク文面のキーワード） ===== */
+var W_POS = ["好き", "大好き", "ありがとう", "楽しい", "うれしい", "嬉しい", "おいしい", "美味しい", "最高", "やった", "かわいい", "幸せ", "しあわせ"];
+var W_NEG = ["喧嘩", "けんか", "ごめん", "つらい", "辛い", "悲しい", "しんどい", "疲れた", "つかれた", "泣い", "怒っ"];
+function hasAny(text, words) {
+  for (var i = 0; i < words.length; i++) if (text.indexOf(words[i]) >= 0) return true;
+  return false;
+}
+function judgeWeather(texts) {
+  var neg = false, pos = false, posAfterNeg = false;
+  texts.forEach(function (t) {
+    if (!t) return;
+    if (hasAny(t, W_NEG)) neg = true;
+    if (hasAny(t, W_POS)) { pos = true; if (neg) posAfterNeg = true; }
+  });
+  if (posAfterNeg) return "にじ";
+  if (neg) return "あめ";
+  if (pos) return "はれ";
+  return "はれときどきくもり";
+}
+
+/* ===== RPC ===== */
+function rpc(name, args) {
+  var body = { p_secret: state.secret };
+  Object.keys(args || {}).forEach(function (k) { body[k] = args[k]; });
+  return sb.rpc(name, body).then(function (res) {
+    if (res.error) throw res.error;
+    return res.data;
+  });
+}
+
+function loadAll() {
+  return rpc("fa_bootstrap", {}).then(function (d) {
+    state.data = d;
+    return refreshMediaUrls().then(function () {
+      syncTodayWeather();
+      renderAll();
+    });
+  });
+}
+function refreshMediaUrls() {
+  var paths = [];
+  (state.data.messages || []).forEach(function (m) {
+    if (m.media_path && paths.indexOf(m.media_path) < 0) paths.push(m.media_path);
+  });
+  if (!paths.length) return Promise.resolve();
+  return sb.storage.from("fa-media").createSignedUrls(paths, 3600).then(function (res) {
+    (res.data || []).forEach(function (r) {
+      if (r.signedUrl) state.mediaUrls[r.path] = r.signedUrl;
+    });
+  }).catch(function () {});
+}
+function syncTodayWeather() {
+  var d = state.data; if (!d) return;
+  var texts = d.messages.filter(function (m) { return m.day === d.today && m.kind === "text"; })
+    .map(function (m) { return m.body || ""; });
+  var w = judgeWeather(texts);
+  var stored = null;
+  (d.weather || []).forEach(function (x) { if (x.day === d.today) stored = x.weather; });
+  if (stored !== w) {
+    rpc("fa_set_weather", { p_day: d.today, p_weather: w }).catch(function () {});
+    var found = false;
+    (d.weather || []).forEach(function (x) { if (x.day === d.today) { x.weather = w; found = true; } });
+    if (!found) d.weather.push({ day: d.today, weather: w });
+  }
+}
+function weatherOf(day) {
+  var d = state.data; if (!d) return "はれときどきくもり";
+  var stored = null;
+  (d.weather || []).forEach(function (x) { if (x.day === day) stored = x.weather; });
+  if (stored) return stored;
+  var texts = d.messages.filter(function (m) { return m.day === day && m.kind === "text"; })
+    .map(function (m) { return m.body || ""; });
+  return judgeWeather(texts);
+}
+function marksOn(day) {
+  var out = {};
+  (state.data.markHistory || []).forEach(function (h) {
+    if (h.day === day) out[h.slot] = h.level;
+  });
+  return out;
+}
+
+/* ===== 画面遷移 ===== */
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "settings"];
+function show(name) {
+  state.screen = name;
+  SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
+  $("fab").style.display = (name !== "gate" && name !== "talk") ? "block" : "none";
+  $("menu").classList.remove("on");
+  window.scrollTo(0, 0);
+}
+function renderAll() {
+  if (!state.data) return;
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderSettings();
+}
+
+/* ===== ドット絵キャラ ===== */
+var SPRITES = {
+  shun: {
+    colors: { C: "#2563eb", H: "#f6c98f", E: "#20303c", M: "#b3543f", S: "#2f9e6e", P: "#33546d" },
+    rows: [
+      "....CCCC....",
+      "...CCCCCC...",
+      "...HHHHHH...",
+      "...HEHHEH...",
+      "...HHHHHH...",
+      "....HMMH....",
+      "..SSSSSSSS..",
+      ".SSSSSSSSS..",
+      ".HSSSSSSSH..",
+      "...PPPPP....",
+      "...PP.PP....",
+      "...PP.PP....",
+      "..PPP.PPP..."
+    ]
+  },
+  ari: {
+    colors: { R: "#e5638c", B: "#5b3a29", H: "#f6c98f", E: "#20303c", M: "#b3543f", D: "#e58bb1", P: "#7a4a63" },
+    rows: [
+      ".....RR.....",
+      "...BBBBBB...",
+      "..BBBBBBBB..",
+      "..BHHHHHHB..",
+      "..BHEHHEHB..",
+      "...HHHHHH...",
+      "....HMMH....",
+      "..DDDDDDDD..",
+      ".DDDDDDDDD..",
+      ".HDDDDDDDH..",
+      "...PPPPP....",
+      "...PP.PP....",
+      "..PPP.PPP..."
+    ]
+  }
+};
+function spriteEl(slot, px) {
+  var sp = SPRITES[slot];
+  var wrap = document.createElement("div");
+  wrap.style.width = (12 * px) + "px";
+  wrap.style.height = (sp.rows.length * px) + "px";
+  wrap.style.position = "relative";
+  var dot = document.createElement("div");
+  dot.className = "px";
+  var shadows = [];
+  sp.rows.forEach(function (row, y) {
+    row.split("").forEach(function (ch, x) {
+      if (ch !== "." && sp.colors[ch]) shadows.push((x * px) + "px " + (y * px) + "px 0 0 " + sp.colors[ch]);
+    });
+  });
+  dot.style.boxShadow = shadows.join(",");
+  dot.style.width = px + "px"; dot.style.height = px + "px";
+  wrap.appendChild(dot);
+  return wrap;
+}
+
+/* ===== 世界マップ ===== */
+function renderHome() {
+  var d = state.data;
+  var badges = d.badges || [];
+  var lv = 1 + Math.floor(badges.length / 3);
+  var w = weatherOf(d.today);
+  $("home-status").innerHTML = "Lv." + lv + "　バッジ " + badges.length + "　<span class='wdot' style='background:" + (WEATHERS[w] || "#ccc") + "'></span>" + esc(w);
+
+  var map = $("map");
+  map.innerHTML = "";
+
+  function add(cls, style, html) {
+    var el = document.createElement("div");
+    el.className = cls; el.style.cssText = style; if (html) el.innerHTML = html;
+    map.appendChild(el); return el;
+  }
+  /* 道 */
+  add("path", "left:0;top:64%;width:100%;height:9%;");
+  add("path", "left:45%;top:34%;width:9%;height:66%;");
+  /* 池と木 */
+  add("pond", "left:5%;top:44%;width:24%;height:15%;");
+  add("tree", "left:88%;top:6%;width:34px;height:34px;");
+  add("tree", "left:4%;top:78%;width:28px;height:28px;");
+  add("tree", "left:90%;top:80%;width:30px;height:30px;");
+
+  /* 家（タップ→日記） */
+  var house = add("bldg", "left:5%;top:9%;width:32%;height:27%;");
+  house.innerHTML = "<div class='sign'>ふたりのいえ</div><div class='roof' style='height:38%;background:#c65b39;'></div><div class='wall' style='height:62%;'><div class='door'></div></div>";
+  house.title = "にっき";
+  house.addEventListener("click", function () { show("diary"); });
+
+  /* 台所（タップ→写真） */
+  var kitchen = add("bldg", "left:41%;top:9%;width:21%;height:23%;");
+  kitchen.innerHTML = "<div class='sign'>だいどころ</div><div class='roof' style='height:36%;background:#e8873a;'></div><div class='wall' style='height:64%;'><div class='door'></div></div>";
+  kitchen.title = "しゃしん";
+  kitchen.addEventListener("click", function () { show("photos"); });
+
+  /* 花壇（タップ→バッジ）。花の数は写真の枚数で増える */
+  var photos = (d.messages || []).filter(function (m) { return m.kind === "photo"; });
+  var bed = add("flowerbed", "left:67%;top:10%;width:28%;height:17%;");
+  var fn = Math.min(photos.length, 12);
+  var fcols = ["#e5638c", "#ffd83d", "#ffffff", "#f59e0b"];
+  for (var i = 0; i < fn; i++) {
+    var f = document.createElement("div");
+    f.className = "flower";
+    f.style.left = (8 + (i % 4) * 26) + "%";
+    f.style.top = (14 + Math.floor(i / 4) * 30) + "%";
+    f.style.background = fcols[i % fcols.length];
+    bed.appendChild(f);
+  }
+  var bsign = document.createElement("div");
+  bsign.className = "sign"; bsign.textContent = "はなばたけ";
+  bsign.style.cssText = "position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#fffdf4;border:2px solid #2f6b3a;color:#2f6b3a;font-size:10px;padding:1px 6px;border-radius:8px;white-space:nowrap;";
+  bed.appendChild(bsign);
+  bed.addEventListener("click", function () { show("badges"); });
+
+  /* ゲームコーナー */
+  var gc = add("bldg", "left:63%;top:42%;width:33%;height:26%;");
+  gc.innerHTML = "<div class='sign'>ゲームコーナー</div><div class='roof' style='height:38%;background:#7b4fa6;'></div><div class='wall' style='height:62%;background:#efe3ff;'><div class='door'></div></div>";
+  gc.addEventListener("click", function () { show("game"); });
+
+  /* 二人のキャラ */
+  [["shun", "27%"], ["ari", "57%"]].forEach(function (pair) {
+    var slot = pair[0];
+    var c = document.createElement("div");
+    c.className = "char";
+    c.style.left = pair[1]; c.style.top = "50%";
+    var nm = document.createElement("div"); nm.className = "cname"; nm.textContent = NAMES[slot];
+    c.appendChild(nm);
+    c.appendChild(spriteEl(slot, 3));
+    var mk = (d.marks || {})[slot];
+    if (mk) {
+      var b = document.createElement("div");
+      b.className = "cbadge"; b.style.background = markOf(mk.level).color;
+      c.appendChild(b);
+    }
+    c.addEventListener("click", function () { openCharPopup(slot); });
+    map.appendChild(c);
+  });
+
+  /* きょうのふたり帯 */
+  var todays = (d.messages || []).filter(function (m) { return m.day === d.today; });
+  var line = "まだ今日の記録はないよ。";
+  if (todays.length) {
+    var firstText = todays.filter(function (m) { return m.kind === "text" && m.body; })[0];
+    var cnt = todays.length;
+    line = (firstText ? firstText.body.split("\n")[0] : "写真・動画が届いたよ") + "（今日 " + cnt + " 件）";
+  }
+  $("today-line").textContent = line;
+}
+
+function openCharPopup(slot) {
+  var d = state.data;
+  var mk = (d.marks || {})[slot];
+  var m = mk ? markOf(mk.level) : null;
+  var html = "<h3>" + esc(NAMES[slot]) + "</h3>";
+  if (m) {
+    html += "<div class='pmark' style='background:" + m.color + "'></div><div class='plv'>いま： " + esc(m.name) + "</div>";
+  } else {
+    html += "<div class='plv' style='margin-top:10px'>マークは まだ ついてない</div>";
+  }
+  if (slot === state.me) {
+    html += "<div class='markrow' id='pop-marks'></div><div style='height:10px'></div>";
+  }
+  html += "<button class='plainbtn' id='pop-close'>とじる</button>";
+  $("pop-box").innerHTML = html;
+  $("popup").classList.add("on");
+  $("pop-close").addEventListener("click", function () { $("popup").classList.remove("on"); });
+  if (slot === state.me) {
+    var row = $("pop-marks");
+    MARKS.forEach(function (mm) {
+      var b = document.createElement("button");
+      b.className = "markbtn" + (m && m.lv === mm.lv ? " on" : "");
+      b.innerHTML = "<span class='mdot' style='background:" + mm.color + "'></span>" + esc(mm.name);
+      b.addEventListener("click", function () {
+        rpc("fa_set_mark", { p_slot: state.me, p_level: mm.lv }).then(function () {
+          $("popup").classList.remove("on");
+          toast("マークをつけたよ");
+          return loadAll();
+        }).catch(function () { toast("マークをつけられなかった"); });
+      });
+      row.appendChild(b);
+    });
+  }
+}
+
+/* ===== トーク ===== */
+function reqState() {
+  var r = state.data && state.data.photoRequest;
+  if (!r) return null;
+  return { by: r.by_slot, target: r.target_slot, mine: r.target_slot === state.me, waiting: r.by_slot === state.me };
+}
+function renderTalk() {
+  var d = state.data; if (!d) return;
+  var rs = reqState();
+  var ra = $("reqarea");
+  if (!rs) ra.innerHTML = "";
+  else if (rs.mine) ra.innerHTML = "<div class='reqbanner'>写真送ってね が届いてるよ。写真つきじゃないと返信できないよ。今見ているものを「さつえい」で撮ってね。</div>";
+  else ra.innerHTML = "<div class='reqbanner wait'>" + esc(NAMES[rs.target]) + "の写真を待ってるよ…</div>";
+
+  var lock = rs && rs.mine;
+  $("msg-in").disabled = !!lock;
+  $("btn-send").disabled = !!lock;
+  $("btn-alb").disabled = !!lock;
+  $("btn-vid").disabled = !!lock;
+  $("btn-photoreq").disabled = !!rs;
+
+  var list = $("talklist");
+  list.innerHTML = "";
+  var lastDay = "";
+  (d.messages || []).forEach(function (m) {
+    if (m.day !== lastDay) {
+      lastDay = m.day;
+      var sep = document.createElement("div");
+      sep.className = "daysep"; sep.textContent = dayLabel(m.day);
+      list.appendChild(sep);
+    }
+    var el = document.createElement("div");
+    el.className = "msg " + (m.sender === state.me ? "me" : "you");
+    var html = "<span class='who'>" + esc(NAMES[m.sender]) + "</span>";
+    if (m.kind === "photo") {
+      var u = state.mediaUrls[m.media_path];
+      html += u ? "<img src='" + esc(u) + "' alt='写真'>" : "（写真を読み込み中）";
+    } else if (m.kind === "video") {
+      var vu = state.mediaUrls[m.media_path];
+      html += vu ? "<video src='" + esc(vu) + "' controls playsinline preload='metadata'></video>" : "（動画を読み込み中）";
+    }
+    if (m.body) html += "<span>" + esc(m.body) + "</span>";
+    html += "<span class='tm'>" + timeLabel(m.created_ms) + "</span>";
+    el.innerHTML = html;
+    list.appendChild(el);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+function sendText() {
+  var v = $("msg-in").value.trim();
+  if (!v) return;
+  rpc("fa_send_message", { p_sender: state.me, p_kind: "text", p_body: v, p_media_path: null })
+    .then(function () { $("msg-in").value = ""; return loadAll(); })
+    .catch(function () { toast("送れなかった…もう一度ためしてね"); });
+}
+function uploadAndSend(file, kind) {
+  if (!file) return;
+  if (kind === "video" && file.size > 50 * 1024 * 1024) { toast("動画は50MBまでだよ"); return; }
+  toast("送ってるよ…");
+  var ext = (file.name.split(".").pop() || "bin").toLowerCase();
+  var rand = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.floor(Math.random() * 1e9));
+  var path = state.me + "/" + rand + "." + ext;
+  sb.storage.from("fa-media").upload(path, file, { contentType: file.type || undefined })
+    .then(function (res) {
+      if (res.error) throw res.error;
+      return rpc("fa_send_message", { p_sender: state.me, p_kind: kind, p_body: null, p_media_path: path });
+    })
+    .then(function () { toast("送ったよ"); return loadAll(); })
+    .catch(function () { toast("送れなかった…もう一度ためしてね"); });
+}
+
+/* ===== 日記 ===== */
+function daysDesc() {
+  var seen = {}, out = [];
+  (state.data.messages || []).forEach(function (m) {
+    if (!seen[m.day]) { seen[m.day] = true; out.push(m.day); }
+  });
+  return out.sort().reverse();
+}
+function renderDiary() {
+  var body = $("diary-body");
+  var days = daysDesc();
+  if (!days.length) { body.innerHTML = "<div class='empty'>まだ記録がないよ</div>"; return; }
+  var months = [];
+  days.forEach(function (dy) { var mo = dy.slice(0, 7); if (months.indexOf(mo) < 0) months.push(mo); });
+  if (!state.diaryMonth || months.indexOf(state.diaryMonth) < 0) state.diaryMonth = months[0];
+  var html = "<div class='chips'>";
+  months.forEach(function (mo) {
+    html += "<button class='chip" + (mo === state.diaryMonth ? " on" : "") + "' data-mo='" + mo + "'>" + (+mo.split("-")[0]) + "年" + (+mo.split("-")[1]) + "月</button>";
+  });
+  html += "</div>";
+  days.filter(function (dy) { return dy.slice(0, 7) === state.diaryMonth; }).forEach(function (dy) {
+    var ms = state.data.messages.filter(function (m) { return m.day === dy; });
+    var first = ms.filter(function (m) { return m.kind === "text" && m.body; })[0];
+    var mk = marksOn(dy);
+    var mkTxt = ["shun", "ari"].map(function (s) {
+      return mk[s] ? NAMES[s] + "：" + markOf(mk[s]).name : null;
+    }).filter(Boolean).join("　");
+    html += "<div class='card tap' data-day='" + dy + "'><h3>" + dayLabel(dy) + "　" + esc(weatherOf(dy)) + "</h3>" +
+      "<div class='sub'>記録 " + ms.length + " 件" + (mkTxt ? "　" + esc(mkTxt) : "") + "</div>" +
+      (first ? "<div class='first'>" + esc(first.body.split("\n")[0]) + "</div>" : "") + "</div>";
+  });
+  body.innerHTML = html;
+  body.querySelectorAll("[data-mo]").forEach(function (b) {
+    b.addEventListener("click", function () { state.diaryMonth = b.getAttribute("data-mo"); renderDiary(); });
+  });
+  body.querySelectorAll("[data-day]").forEach(function (c) {
+    c.addEventListener("click", function () { openDay(c.getAttribute("data-day")); });
+  });
+}
+function openDay(day) {
+  show("diaryday");
+  $("diaryday-ttl").textContent = dayLabel(day);
+  var d = state.data;
+  var ms = d.messages.filter(function (m) { return m.day === day; });
+  var mk = marksOn(day);
+  var html = "<div class='card'><h3>てんき： " + esc(weatherOf(day)) + "</h3>";
+  ["shun", "ari"].forEach(function (s) {
+    if (mk[s]) html += "<div class='sub'>" + esc(NAMES[s]) + " のマーク： " + esc(markOf(mk[s]).name) + "</div>";
+  });
+  html += "</div>";
+  (d.badges || []).filter(function (b) { return b.earned_on === day; }).forEach(function (b) {
+    html += "<div class='card'><h3>バッジを手に入れた！</h3><div class='first'>" + esc(badgeName(b)) + "</div></div>";
+  });
+  (d.wishes || []).filter(function (w) { return w.done_day === day; }).forEach(function (w) {
+    html += "<div class='card'><h3>やりたいことを叶えた！</h3><div class='first'>" + esc(w.t) + "</div></div>";
+  });
+  if (!ms.length) html += "<div class='empty'>この日の記録はないよ</div>";
+  html += "<div id='day-msgs' style='display:flex;flex-direction:column;gap:8px;'></div>";
+  $("diaryday-body").innerHTML = html;
+  var box = $("day-msgs");
+  ms.forEach(function (m) {
+    var inner = "<span class='who'>" + esc(NAMES[m.sender]) + " " + timeLabel(m.created_ms) + "</span>";
+    if (m.kind === "photo") {
+      var u = state.mediaUrls[m.media_path];
+      inner += u ? "<img src='" + esc(u) + "' alt='写真'>" : "（写真）";
+    } else if (m.kind === "video") {
+      var vu = state.mediaUrls[m.media_path];
+      inner += vu ? "<video src='" + esc(vu) + "' controls playsinline preload='metadata'></video>" : "（動画）";
+    }
+    if (m.body) inner += "<span>" + esc(m.body) + "</span>";
+    var el = document.createElement("div");
+    el.className = "msg " + (m.sender === state.me ? "me" : "you");
+    el.style.maxWidth = "92%";
+    el.innerHTML = inner;
+    box.appendChild(el);
+  });
+}
+
+/* ===== バッジ ===== */
+var BADGE_CATALOG = [
+  { key: "first_talk",  name: "はじめてのトーク",   color: "#57a773", icon: "あ" },
+  { key: "first_photo", name: "はじめてのしゃしん", color: "#e8873a", icon: "写" },
+  { key: "first_video", name: "はじめてのどうが",   color: "#7b4fa6", icon: "動" },
+  { key: "photos_10",   name: "しゃしん10まい",     color: "#e5638c", icon: "10" },
+  { key: "videos_7",    name: "どうが7よる",        color: "#4a7fc9", icon: "7" },
+  { key: "talks_100",   name: "トーク100けん",      color: "#f5b921", icon: "百" }
+];
+function badgeName(b) {
+  if (b.badge_key === "wish_done") return b.label || "やりたいこと";
+  for (var i = 0; i < BADGE_CATALOG.length; i++) if (BADGE_CATALOG[i].key === b.badge_key) return BADGE_CATALOG[i].name;
+  return b.badge_key;
+}
+function renderBadges() {
+  var d = state.data; if (!d) return;
+  var got = {};
+  (d.badges || []).forEach(function (b) { if (b.badge_key !== "wish_done") got[b.badge_key] = b; });
+  var html = "";
+  BADGE_CATALOG.forEach(function (c) {
+    var b = got[c.key];
+    html += "<div class='badgeitem " + (b ? "got" : "off") + "'" + (b ? " data-day='" + b.earned_on + "'" : "") + ">" +
+      "<div class='bic' style='background:" + c.color + "'>" + esc(c.icon) + "</div>" +
+      "<div class='bname'>" + esc(c.name) + "</div>" +
+      "<div class='bsub'>" + (b ? dayLabel(b.earned_on) : "まだ") + "</div></div>";
+  });
+  (d.badges || []).filter(function (b) { return b.badge_key === "wish_done"; }).forEach(function (b) {
+    var sz = ["", "小", "中", "大"][b.size || 1];
+    html += "<div class='badgeitem got' data-day='" + b.earned_on + "'>" +
+      "<div class='bic' style='background:#e8a812'>★</div>" +
+      "<div class='bname'>" + esc(b.label || "やりたいこと") + "</div>" +
+      "<div class='bsub'>やりたいこと（" + sz + "） " + dayLabel(b.earned_on) + "</div></div>";
+  });
+  $("badgegrid").innerHTML = html;
+  $("badge-note").innerHTML = (d.badges || []).length ? "" : "<div class='empty'>バッジはまだないよ。記録が貯まると増えていくよ。</div>";
+  $("badgegrid").querySelectorAll("[data-day]").forEach(function (el) {
+    el.addEventListener("click", function () { openDay(el.getAttribute("data-day")); });
+  });
+}
+
+/* ===== 写真 ===== */
+function renderPhotos() {
+  var body = $("photos-body");
+  var photos = (state.data.messages || []).filter(function (m) { return m.kind === "photo"; });
+  if (!photos.length) { body.innerHTML = "<div class='empty'>まだ写真がないよ</div>"; return; }
+  var months = [];
+  photos.forEach(function (m) { var mo = m.day.slice(0, 7); if (months.indexOf(mo) < 0) months.push(mo); });
+  months.sort().reverse();
+  if (!state.photoMonth || months.indexOf(state.photoMonth) < 0) state.photoMonth = months[0];
+  var html = "<div class='chips'><button class='chip on'>ジャンル：すべて</button><button class='chip' disabled>料理（これから）</button></div>";
+  html += "<div class='chips'>";
+  months.forEach(function (mo) {
+    html += "<button class='chip" + (mo === state.photoMonth ? " on" : "") + "' data-pmo='" + mo + "'>" + (+mo.split("-")[0]) + "年" + (+mo.split("-")[1]) + "月</button>";
+  });
+  html += "</div><div class='photogrid'>";
+  photos.filter(function (m) { return m.day.slice(0, 7) === state.photoMonth; }).forEach(function (m) {
+    var u = state.mediaUrls[m.media_path];
+    if (u) html += "<img src='" + esc(u) + "' alt='写真'>";
+  });
+  html += "</div>";
+  body.innerHTML = html;
+  body.querySelectorAll("[data-pmo]").forEach(function (b) {
+    b.addEventListener("click", function () { state.photoMonth = b.getAttribute("data-pmo"); renderPhotos(); });
+  });
+}
+
+/* ===== ゲームコーナー（やりたいこと＋ガチャ） ===== */
+function renderGame() {
+  var d = state.data; if (!d) return;
+  var list = $("wish-list");
+  var wishes = d.wishes || [];
+  if (!wishes.length) { list.innerHTML = "<div class='sub'>まだメモがないよ（ガチャ側で書くと出てくるよ）</div>"; return; }
+  list.innerHTML = "";
+  wishes.forEach(function (w) {
+    var row = document.createElement("div");
+    row.className = "wish";
+    var stars = "";
+    for (var i = 1; i <= 3; i++) {
+      stars += "<button data-star='" + i + "' class='" + (w.size && i <= w.size ? "fill" : "") + "'>★</button>";
+    }
+    row.innerHTML = "<div class='wt'>" + esc(w.t) + "<span class='wb'>" + esc(NAMES[w.by_slot] || w.by_slot) + " のメモ</span></div>" +
+      "<div class='stars'>" + stars + "</div>" +
+      (w.done ? "<span class='donetag'>叶えた！" + (w.done_day ? " " + dayLabel(w.done_day) : "") + "</span>"
+              : "<button class='donebtn'>かなえた</button>");
+    row.querySelectorAll("[data-star]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        rpc("fa_wish_set_size", { p_wish_id: w.id, p_size: +b.getAttribute("data-star") })
+          .then(function () { return loadAll(); })
+          .catch(function () { toast("星をつけられなかった"); });
+      });
+    });
+    var db = row.querySelector(".donebtn");
+    if (db) db.addEventListener("click", function () {
+      rpc("fa_wish_complete", { p_wish_id: w.id })
+        .then(function () { toast("バッジを手に入れた！"); return loadAll(); })
+        .catch(function () { toast("できなかった…"); });
+    });
+    list.appendChild(row);
+  });
+}
+
+/* ===== 設定 ===== */
+function renderSettings() {
+  $("who-shun").style.background = state.me === "shun" ? "#bfe3a8" : "#fff";
+  $("who-ari").style.background = state.me === "ari" ? "#ffd9e8" : "#fff";
+  $("set-secret").value = state.secret;
+  var row = $("my-marks");
+  row.innerHTML = "";
+  var cur = state.data && (state.data.marks || {})[state.me];
+  MARKS.forEach(function (mm) {
+    var b = document.createElement("button");
+    b.className = "markbtn" + (cur && cur.level === mm.lv ? " on" : "");
+    b.innerHTML = "<span class='mdot' style='background:" + mm.color + "'></span>" + esc(mm.name);
+    b.addEventListener("click", function () {
+      rpc("fa_set_mark", { p_slot: state.me, p_level: mm.lv })
+        .then(function () { toast("マークをつけたよ"); return loadAll(); })
+        .catch(function () { toast("マークをつけられなかった"); });
+    });
+    row.appendChild(b);
+  });
+}
+
+/* ===== 初期化・イベント ===== */
+function enterApp() {
+  show("home");
+  loadAll().catch(function () { toast("読み込めなかった。合言葉を確認してね"); show("gate"); });
+}
+$("gate-go").addEventListener("click", function () {
+  var v = $("secret-in").value.trim();
+  if (!v) return;
+  state.secret = v;
+  rpc("fa_bootstrap", {}).then(function () {
+    localStorage.setItem("fa_secret", v);
+    $("gate-err").textContent = "";
+    if (!state.me) {
+      $("gate-secret").style.display = "none";
+      $("gate-who").style.display = "block";
+    } else enterApp();
+  }).catch(function () {
+    state.secret = localStorage.getItem("fa_secret") || "";
+    $("gate-err").textContent = "合言葉が違うみたい";
+  });
+});
+document.querySelectorAll("[data-who]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    state.me = b.getAttribute("data-who");
+    localStorage.setItem("fa_me", state.me);
+    enterApp();
+  });
+});
+$("btn-menu").addEventListener("click", function () { $("menu").classList.add("on"); });
+$("menu").addEventListener("click", function (e) { if (e.target === $("menu")) $("menu").classList.remove("on"); });
+document.querySelectorAll("[data-go]").forEach(function (b) {
+  b.addEventListener("click", function () { show(b.getAttribute("data-go")); });
+});
+document.querySelectorAll("[data-back]").forEach(function (b) {
+  b.addEventListener("click", function () { show("home"); });
+});
+$("btn-diaryback").addEventListener("click", function () { show("diary"); });
+$("btn-reload").addEventListener("click", function () {
+  loadAll().then(function () { toast("よみこんだよ"); }).catch(function () { toast("よみこめなかった"); });
+});
+$("fab").addEventListener("click", function () { show("talk"); setTimeout(function () { $("msg-in").focus(); }, 60); });
+$("btn-send").addEventListener("click", sendText);
+$("msg-in").addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); }
+});
+$("btn-photoreq").addEventListener("click", function () {
+  rpc("fa_photo_request", { p_by: state.me })
+    .then(function () { toast(NAMES[other()] + "に写真送ってねを送ったよ"); return loadAll(); })
+    .catch(function () { toast("送れなかった"); });
+});
+$("btn-cam").addEventListener("click", function () { $("in-cam").click(); });
+$("btn-alb").addEventListener("click", function () { $("in-alb").click(); });
+$("btn-vid").addEventListener("click", function () { $("in-vid").click(); });
+$("in-cam").addEventListener("change", function () { uploadAndSend($("in-cam").files[0], "photo"); $("in-cam").value = ""; });
+$("in-alb").addEventListener("change", function () { uploadAndSend($("in-alb").files[0], "photo"); $("in-alb").value = ""; });
+$("in-vid").addEventListener("change", function () { uploadAndSend($("in-vid").files[0], "video"); $("in-vid").value = ""; });
+$("popup").addEventListener("click", function (e) { if (e.target === $("popup")) $("popup").classList.remove("on"); });
+document.querySelectorAll("[data-setwho]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    state.me = b.getAttribute("data-setwho");
+    localStorage.setItem("fa_me", state.me);
+    renderAll();
+  });
+});
+$("btn-setsecret").addEventListener("click", function () {
+  var v = $("set-secret").value.trim();
+  if (!v) return;
+  var old = state.secret;
+  state.secret = v;
+  rpc("fa_bootstrap", {}).then(function () {
+    localStorage.setItem("fa_secret", v);
+    toast("合言葉を保存したよ");
+    return loadAll();
+  }).catch(function () {
+    state.secret = old;
+    toast("その合言葉では入れなかった");
+  });
+});
+$("btn-wipe").addEventListener("click", function () {
+  localStorage.removeItem("fa_secret");
+  localStorage.removeItem("fa_me");
+  location.reload();
+});
+
+if (state.secret && state.me) {
+  rpc("fa_bootstrap", {}).then(function () { enterApp(); }).catch(function () { show("gate"); });
+} else if (state.secret) {
+  rpc("fa_bootstrap", {}).then(function () {
+    $("gate-secret").style.display = "none";
+    $("gate-who").style.display = "block";
+  }).catch(function () { show("gate"); });
+}
+</script>
+</body>
+</html>
