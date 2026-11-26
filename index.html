@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f6b3a">
+<meta name="theme-color" content="#0a6531">
 <title>ふれあい場（仮）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <link rel="manifest" href='data:application/manifest+json,{"name":"ふれあい場","short_name":"ふれあい場","display":"standalone","background_color":"#f3ecd9","theme_color":"#2f6b3a","start_url":"."}'>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
-    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
-    font-weight: 700; background: #f3ecd9; color: #2c3a2e;
+    font-family: "DotGothic16", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-weight: 700; background: #f7eed3; color: #20303c;
     -webkit-tap-highlight-color: transparent;
   }
   button { font-family: inherit; font-weight: 700; cursor: pointer; }
@@ -22,127 +24,147 @@
   .screen.on { display: flex; }
 
   /* ===== ゲート ===== */
-  #gate { align-items: center; justify-content: center; padding: 24px; background: #79b657; }
-  .gate-box { background: #fffdf4; border: 4px solid #2f6b3a; border-radius: 6px; padding: 28px 22px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.18); }
-  .gate-box h1 { font-size: 22px; margin-bottom: 6px; color: #2f6b3a; }
+  #gate { align-items: center; justify-content: center; padding: 24px;
+    background: repeating-conic-gradient(#63c74d 0% 25%, #55ba41 0% 50%) 0 0 / 44px 44px; }
+  .gate-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 4px; padding: 28px 22px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 0 0 3px #fffdf4, 0 0 0 6px #20303c, 0 10px 0 rgba(0,0,0,.18); }
+  .gate-box h1 { font-size: 22px; margin-bottom: 6px; color: #0a6531; }
   .gate-box p { font-size: 13px; color: #6b7a6d; margin-bottom: 16px; }
-  .gate-box input { width: 100%; padding: 12px; font-size: 16px; border: 3px solid #2f6b3a; border-radius: 6px; margin-bottom: 12px; background: #fff; }
-  .bigbtn { background: #2f6b3a; color: #fff; border: none; border-radius: 6px; padding: 12px 20px; font-size: 16px; width: 100%; box-shadow: 0 4px 0 #1e4626; }
-  .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1e4626; }
+  .gate-box input { width: 100%; padding: 12px; font-size: 16px; border: 3px solid #20303c; border-radius: 4px; margin-bottom: 12px; background: #fff; }
+  .bigbtn { background: #0e7a3d; color: #fff6c9; border: 3px solid #063f1e; border-radius: 4px; padding: 12px 20px; font-size: 16px; width: 100%; box-shadow: 0 4px 0 #063f1e; }
+  .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #063f1e; }
   .who-row { display: flex; gap: 10px; }
-  .who-row button { flex: 1; padding: 14px 6px; font-size: 16px; border-radius: 6px; border: 3px solid #2f6b3a; background: #fff; color: #2f6b3a; }
+  .who-row button { flex: 1; padding: 14px 6px; font-size: 16px; border-radius: 4px; border: 3px solid #20303c; background: #fffdf4; color: #0a6531; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  .who-row button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
   .err { color: #c0392b; font-size: 13px; min-height: 18px; margin-top: 8px; }
 
-  /* ===== 共通ヘッダ ===== */
-  .topbar { background: #2f6b3a; color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 30; }
+  /* ===== 共通ヘッダ（濃緑の帯） ===== */
+  .topbar { background: linear-gradient(#0e7a3d, #0a6531); color: #fff6c9; padding: 9px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 30; border-bottom: 4px solid #063f1e; box-shadow: 0 2px 0 #ffe98a; }
   .topbar .ttl { font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .topbar button { background: #fffdf4; color: #2f6b3a; border: none; border-radius: 6px; padding: 7px 12px; font-size: 13px; }
-  .wdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; vertical-align: -1px; margin-right: 4px; }
+  .topbar button { background: #fffdf4; color: #0a6531; border: 2px solid #063f1e; border-radius: 4px; padding: 6px 11px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .topbar button:active { transform: translateY(2px); box-shadow: none; }
+  .wdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #ffe98a; vertical-align: -1px; margin-right: 4px; flex-shrink: 0; }
+
+  /* ホーム上部バー：左にレベル、右にバッジ */
+  #home-status { display: flex; align-items: center; gap: 7px; white-space: normal; overflow: visible; }
+  .lvtag { background: #063f1e; border: 2px solid #ffe98a; border-radius: 3px; padding: 1px 9px; font-size: 16px; color: #ffe98a; flex-shrink: 0; }
+  .hbadges { margin-left: auto; display: flex; gap: 3px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .hbadge { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffe98a; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  .hbadges-empty { font-size: 12px; color: #ffe98a; opacity: .85; }
 
   /* ===== 世界マップ ===== */
   #mapwrap { padding: 10px; }
-  #map { position: relative; width: 100%; aspect-ratio: 4 / 3.4; border: 4px solid #2f6b3a; border-radius: 6px; overflow: hidden;
+  #map { position: relative; width: 100%; aspect-ratio: 4 / 3.4; border: 4px solid #20303c; border-radius: 4px; overflow: hidden;
+    box-shadow: inset 0 0 0 3px #ffe98a, 0 4px 0 rgba(0,0,0,.15);
     background:
-      repeating-conic-gradient(#8fce6e 0% 25%, #84c662 0% 50%) 0 0 / 44px 44px; }
-  .bldg { position: absolute; cursor: pointer; }
-  .bldg .roof { border: 3px solid rgba(0,0,0,.25); border-bottom: none; border-radius: 4px 4px 0 0; }
-  .bldg .wall { background: #fff3d6; border: 3px solid rgba(0,0,0,.25); position: relative; }
-  .bldg .door { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 22%; height: 52%; background: #8a5a2b; border: 2px solid rgba(0,0,0,.3); border-bottom: none; border-radius: 4px 4px 0 0; }
-  .bldg .sign { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: #fffdf4; border: 2px solid #2f6b3a; color: #2f6b3a; font-size: 10px; padding: 1px 6px; border-radius: 8px; white-space: nowrap; z-index: 5; }
-  .path { position: absolute; background: #e8d194; }
-  .pond { position: absolute; background: #6fc3df; border: 3px solid #3f96b4; border-radius: 50%; }
-  .tree { position: absolute; border-radius: 50%; background: #3e8e4f; border: 3px solid #2f6b3a; }
-  .flowerbed { position: absolute; background: #a5713f; border: 3px solid #7d5227; border-radius: 6px; cursor: pointer; }
-  .flower { position: absolute; width: 9px; height: 9px; border-radius: 50%; border: 2px solid rgba(0,0,0,.15); }
+      radial-gradient(rgba(255,255,255,.20) 1.5px, transparent 1.7px) 6px 10px / 46px 46px,
+      repeating-conic-gradient(#63c74d 0% 25%, #55ba41 0% 50%) 0 0 / 44px 44px; }
+  .bldg { position: absolute; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; z-index: 4; }
+  .bldg:active { transform: translateY(1px); }
+  .sign { background: #fffdf4; border: 2px solid #20303c; color: #20303c; font-size: 10px; padding: 1px 6px; border-radius: 3px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.22); z-index: 5; }
+  .path { position: absolute; background: #ecd28f; background-image: radial-gradient(rgba(178,138,66,.55) 1.5px, transparent 1.7px); background-size: 12px 12px; }
+  .pond { position: absolute; background: #57b7e8; border: 3px solid #1d6fb8; border-radius: 46% 54% 52% 48% / 55% 50% 50% 45%; box-shadow: inset 0 0 0 3px rgba(255,255,255,.35), inset -8px -6px 0 rgba(29,111,184,.25); }
+  .tree { position: absolute; z-index: 3; }
+  .flowerbed { position: absolute; background: #a5713f; background-image: radial-gradient(rgba(0,0,0,.16) 1.5px, transparent 1.7px); background-size: 11px 11px; border: 3px solid #7d5227; border-radius: 4px; cursor: pointer; z-index: 3; }
+  .flowerbed .sign { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); }
+  .flower { position: absolute; width: 5px; height: 5px; }
+  .locked { position: absolute; pointer-events: none; z-index: 2; }
   .char { position: absolute; cursor: pointer; z-index: 8; }
   .char .px { position: relative; width: 1px; height: 1px; }
-  .char .cname { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(255,253,244,.92); border: 2px solid #2f6b3a; border-radius: 8px; padding: 0 5px; white-space: nowrap; color: #2f6b3a; }
-  .char .cbadge { position: absolute; right: -10px; top: -8px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  .today-band { margin: 0 10px 10px; background: #fffdf4; border: 3px solid #2f6b3a; border-radius: 6px; padding: 10px 12px; font-size: 14px; }
-  .today-band .lb { font-size: 11px; color: #6b7a6d; display: block; margin-bottom: 2px; }
-  #fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; background: #e8873a; color: #fff; border: 3px solid #b85f14; border-radius: 999px; padding: 13px 20px; font-size: 15px; box-shadow: 0 5px 0 rgba(0,0,0,.2); }
-  #fab:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .char .cname { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(255,253,244,.95); border: 2px solid #20303c; border-radius: 3px; padding: 0 5px; white-space: nowrap; color: #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .char .cbadge { position: absolute; right: -13px; top: -11px; width: 23px; height: 23px; border-radius: 50%; background: #fffdf4; border: 2px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .today-band { margin: 0 10px 10px; background: linear-gradient(#0e7a3d, #0a6531); border: 3px solid #063f1e; border-radius: 4px; padding: 10px 12px; font-size: 14px; color: #fff6c9; box-shadow: inset 0 0 0 2px rgba(255,233,138,.5), 0 3px 0 rgba(0,0,0,.15); }
+  .today-band .lb { font-size: 11px; color: #ffe98a; display: block; margin-bottom: 2px; letter-spacing: .12em; }
+  #fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; background: #f39c3d; color: #20303c; border: 3px solid #20303c; border-radius: 6px; padding: 13px 20px; font-size: 15px; box-shadow: 0 5px 0 #20303c; }
+  #fab:active { transform: translateY(3px); box-shadow: 0 2px 0 #20303c; }
 
-  /* ===== メニュー ===== */
-  #menu { position: fixed; inset: 0; background: rgba(30,50,32,.45); display: none; z-index: 60; align-items: flex-start; justify-content: flex-end; }
+  /* ===== メニュー（GB風ウィンドウ） ===== */
+  #menu { position: fixed; inset: 0; background: rgba(20,40,25,.45); display: none; z-index: 60; align-items: flex-start; justify-content: flex-end; }
   #menu.on { display: flex; }
-  .menu-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 4px; margin: 54px 12px 0 0; width: 210px; padding: 8px; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
-  .menu-box button { display: block; width: 100%; text-align: left; background: none; border: none; font-size: 17px; padding: 11px 10px; color: #20303c; border-radius: 4px; }
+  .menu-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 4px; margin: 58px 14px 0 0; width: 216px; padding: 8px; box-shadow: 0 0 0 3px #fffdf4, 0 0 0 6px #20303c, 0 10px 0 rgba(0,0,0,.22); }
+  .menu-box button { display: block; width: 100%; text-align: left; background: none; border: none; font-size: 17px; padding: 11px 10px; color: #20303c; border-radius: 3px; }
   .menu-box button:active { background: #ffe9a8; }
   .menu-box button::before { content: "▶ "; color: #c0392b; font-size: 12px; visibility: hidden; }
   .menu-box button:active::before { visibility: visible; }
 
   /* ===== トーク ===== */
+  #talk { background: #eef7e0; }
   #talklist { flex: 1; overflow-y: auto; padding: 12px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
-  .daysep { align-self: center; background: #d9e6c8; color: #46603f; font-size: 11px; padding: 2px 10px; border-radius: 999px; margin: 6px 0 2px; }
-  .msg { max-width: 78%; padding: 8px 11px; border-radius: 12px; font-size: 15px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; }
-  .msg.me { align-self: flex-end; background: #bfe3a8; border: 2px solid #7cb45e; border-bottom-right-radius: 3px; }
-  .msg.you { align-self: flex-start; background: #fffdf4; border: 2px solid #cbbfa3; border-bottom-left-radius: 3px; }
+  .daysep { align-self: center; background: #0a6531; color: #fff6c9; border: 2px solid #063f1e; font-size: 11px; padding: 2px 10px; border-radius: 3px; margin: 6px 0 2px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .msg { max-width: 78%; padding: 8px 11px; border-radius: 6px; font-size: 15px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; box-shadow: 0 2px 0 rgba(0,0,0,.13); }
+  .msg.me { align-self: flex-end; background: #b8e986; border: 3px solid #4d7c2a; }
+  .msg.you { align-self: flex-start; background: #fffdf4; border: 3px solid #20303c; }
   .msg .who { display: block; font-size: 10px; color: #6b7a6d; margin-bottom: 2px; }
   .msg .tm { display: block; font-size: 10px; color: #8a978c; text-align: right; margin-top: 3px; }
-  .msg img, .msg video { max-width: 100%; border-radius: 8px; display: block; }
-  .reqbanner { margin: 10px 10px 0; background: #ffe1e1; border: 3px solid #c0392b; color: #8c2b20; border-radius: 6px; padding: 9px 12px; font-size: 13px; }
-  .reqbanner.wait { background: #fff3cd; border-color: #d9a514; color: #7a5b00; }
-  #composer { background: #fffdf4; border-top: 3px solid #2f6b3a; padding: 8px; display: flex; gap: 6px; align-items: flex-end; position: sticky; bottom: 0; }
-  #composer textarea { flex: 1; border: 2px solid #b9c9ae; border-radius: 8px; padding: 9px; font-size: 15px; resize: none; max-height: 90px; background: #fff; }
-  #composer button { border: 2px solid #2f6b3a; background: #fff; color: #2f6b3a; border-radius: 8px; padding: 9px 8px; font-size: 12px; white-space: nowrap; }
-  #composer button.send { background: #2f6b3a; color: #fff; }
+  .msg img, .msg video { max-width: 100%; border-radius: 4px; display: block; border: 2px solid rgba(32,48,60,.35); }
+  .reqbanner { margin: 10px 10px 0; background: #ffe1e1; border: 3px solid #c0392b; color: #8c2b20; border-radius: 4px; padding: 9px 12px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.13); }
+  .reqbanner.wait { background: #fff3cd; border-color: #b8860b; color: #7a5b00; }
+  #composer { background: #fffdf4; border-top: 4px solid #0a6531; padding: 8px; display: flex; gap: 6px; align-items: flex-end; position: sticky; bottom: 0; }
+  #composer textarea { flex: 1; border: 2px solid #20303c; border-radius: 4px; padding: 9px; font-size: 15px; resize: none; max-height: 90px; background: #fff; }
+  #composer button { border: 2px solid #20303c; background: #fffdf4; color: #0a6531; border-radius: 4px; padding: 9px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  #composer button:active { transform: translateY(2px); box-shadow: none; }
+  #composer button.send { background: #0e7a3d; color: #fff6c9; border-color: #063f1e; }
   #composer button:disabled { opacity: .35; }
 
   /* ===== 一覧系 ===== */
   .body-pad { padding: 12px 10px 90px; flex: 1; overflow-y: auto; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .chip { border: 2px solid #2f6b3a; background: #fff; color: #2f6b3a; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
-  .chip.on { background: #2f6b3a; color: #fff; }
+  .chip { border: 2px solid #20303c; background: #fffdf4; color: #20303c; border-radius: 4px; padding: 5px 12px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .chip:active { transform: translateY(2px); box-shadow: none; }
+  .chip.on { background: #0e7a3d; color: #fff6c9; border-color: #063f1e; }
   .chip:disabled { opacity: .4; }
-  .card { background: #fffdf4; border: 3px solid #cbbfa3; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .card { background: #fffdf4; border: 3px solid #20303c; border-radius: 4px; padding: 12px; margin-bottom: 10px; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
   .card.tap { cursor: pointer; }
-  .card h3 { font-size: 15px; margin-bottom: 4px; }
-  .card .sub { font-size: 12px; color: #6b7a6d; }
+  .card.tap:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+  .card h3 { font-size: 15px; margin-bottom: 4px; color: #6b4423; }
+  .card .sub { font-size: 12px; color: #7a7a5f; }
   .card .first { font-size: 14px; margin-top: 4px; }
   .photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 2px solid #cbbfa3; }
+  .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .badgegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .badgeitem { text-align: center; padding: 12px 4px 10px; background: #fffdf4; border: 3px solid #cbbfa3; border-radius: 8px; }
-  .badgeitem .bic { width: 52px; height: 52px; margin: 0 auto 6px; border-radius: 50%; border: 3px solid rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; }
-  .badgeitem.off .bic { background: #9aa39c !important; filter: grayscale(1); opacity: .55; }
+  .badgeitem { text-align: center; padding: 12px 4px 10px; background: #fffdf4; border: 3px solid #d8c491; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.1); }
+  .badgeitem .bic { width: 60px; height: 60px; margin: 0 auto 6px; border-radius: 50%; border: 3px solid #20303c; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff; box-shadow: inset 0 0 0 3px rgba(255,248,220,.9), 0 3px 0 rgba(0,0,0,.18); text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .badgeitem.off .bic { background: #d4d9d4 !important; border: 3px dashed #93a097; color: #93a097; box-shadow: none; text-shadow: none; }
   .badgeitem.off .bname { color: #9aa39c; }
   .badgeitem .bname { font-size: 12px; line-height: 1.3; }
-  .badgeitem .bsub { font-size: 10px; color: #6b7a6d; }
+  .badgeitem .bsub { font-size: 10px; color: #7a7a5f; }
   .badgeitem.got { cursor: pointer; }
+  .badgeitem.got:active { transform: translateY(2px); }
 
   /* ===== やりたいこと ===== */
-  .wish { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 2px dashed #d8cfb4; }
+  .wish { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 2px dashed #d8c491; }
   .wish:last-child { border-bottom: none; }
   .wish .wt { flex: 1; font-size: 14px; }
-  .wish .wt .wb { font-size: 10px; color: #6b7a6d; display: block; }
+  .wish .wt .wb { font-size: 10px; color: #7a7a5f; display: block; }
   .stars { display: flex; gap: 2px; }
   .stars button { background: none; border: none; font-size: 20px; color: #cfc39f; padding: 0 1px; }
   .stars button.fill { color: #e8a812; }
-  .wish .donebtn { background: #e8873a; color: #fff; border: 2px solid #b85f14; border-radius: 6px; padding: 6px 9px; font-size: 12px; white-space: nowrap; }
-  .wish .donetag { color: #2f6b3a; font-size: 12px; white-space: nowrap; }
-  iframe#gachaframe { width: 100%; height: 68dvh; border: 3px solid #2f6b3a; border-radius: 8px; background: #fff; }
+  .wish .donebtn { background: #f39c3d; color: #20303c; border: 2px solid #20303c; border-radius: 4px; padding: 6px 9px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .wish .donebtn:active { transform: translateY(2px); box-shadow: none; }
+  .wish .donetag { color: #0a6531; font-size: 12px; white-space: nowrap; }
+  iframe#gachaframe { width: 100%; height: 68dvh; border: 3px solid #20303c; border-radius: 4px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
 
   /* ===== 設定・マーク ===== */
   .setrow { margin-bottom: 18px; }
-  .setrow .lb { font-size: 12px; color: #6b7a6d; margin-bottom: 6px; display: block; }
-  .setrow input { width: 100%; padding: 11px; font-size: 15px; border: 2px solid #b9c9ae; border-radius: 6px; background: #fff; }
+  .setrow .lb { font-size: 12px; color: #7a7a5f; margin-bottom: 6px; display: block; }
+  .setrow input { width: 100%; padding: 11px; font-size: 15px; border: 2px solid #20303c; border-radius: 4px; background: #fff; }
   .markrow { display: flex; gap: 6px; flex-wrap: wrap; }
-  .markbtn { border: 3px solid #cbbfa3; background: #fff; border-radius: 8px; padding: 8px 6px; font-size: 12px; flex: 1; min-width: 60px; text-align: center; }
-  .markbtn .mdot { display: block; width: 26px; height: 26px; border-radius: 50%; margin: 0 auto 4px; border: 2px solid rgba(0,0,0,.2); }
-  .markbtn.on { border-color: #2f6b3a; background: #eef7e2; }
-  .plainbtn { background: #fff; border: 2px solid #2f6b3a; color: #2f6b3a; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
-  .dangerbtn { background: #fff; border: 2px solid #c0392b; color: #c0392b; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+  .markbtn { border: 3px solid #d8c491; background: #fffdf4; border-radius: 4px; padding: 8px 6px; font-size: 12px; flex: 1; min-width: 60px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; box-shadow: 0 2px 0 rgba(0,0,0,.1); color: #20303c; }
+  .markbtn:active { transform: translateY(2px); box-shadow: none; }
+  .markbtn.on { border-color: #0e7a3d; background: #eef7e2; box-shadow: inset 0 0 0 2px #ffe98a; }
+  .plainbtn { background: #fffdf4; border: 2px solid #20303c; color: #0a6531; border-radius: 4px; padding: 10px 14px; font-size: 14px; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .plainbtn:active { transform: translateY(2px); box-shadow: none; }
+  .dangerbtn { background: #fffdf4; border: 2px solid #c0392b; color: #c0392b; border-radius: 4px; padding: 10px 14px; font-size: 14px; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  .dangerbtn:active { transform: translateY(2px); box-shadow: none; }
 
   /* ===== ポップアップ ===== */
-  #popup { position: fixed; inset: 0; background: rgba(30,50,32,.45); display: none; z-index: 70; align-items: center; justify-content: center; padding: 20px; }
+  #popup { position: fixed; inset: 0; background: rgba(20,40,25,.45); display: none; z-index: 70; align-items: center; justify-content: center; padding: 20px; }
   #popup.on { display: flex; }
-  .pop-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 6px; width: 100%; max-width: 320px; padding: 18px; text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
-  .pop-box .pmark { width: 64px; height: 64px; border-radius: 50%; margin: 8px auto; border: 3px solid rgba(0,0,0,.2); }
-  .pop-box h3 { font-size: 17px; }
+  .pop-box { background: #fffdf4; border: 4px solid #20303c; border-radius: 4px; width: 100%; max-width: 320px; padding: 18px; text-align: center; box-shadow: 0 0 0 3px #fffdf4, 0 0 0 6px #20303c, 0 10px 0 rgba(0,0,0,.22); }
+  .pop-box .pmark { height: 62px; margin: 8px auto 2px; display: flex; align-items: center; justify-content: center; }
+  .pop-box h3 { font-size: 17px; color: #6b4423; }
   .pop-box .plv { font-size: 15px; margin-bottom: 10px; }
-  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #20303c; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; display: none; z-index: 90; max-width: 88vw; text-align: center; }
-  .empty { text-align: center; color: #6b7a6d; font-size: 14px; padding: 30px 10px; }
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #20303c; color: #fff6c9; border: 2px solid #ffe98a; padding: 10px 18px; border-radius: 4px; font-size: 14px; display: none; z-index: 90; max-width: 88vw; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .empty { text-align: center; color: #7a7a5f; font-size: 14px; padding: 30px 10px; }
 </style>
 </head>
 <body>
@@ -502,13 +524,200 @@ function spriteEl(slot, px) {
   return wrap;
 }
 
+/* ===== ドット絵スプライト（汎用） ===== */
+function pxEl(rows, colors, px) {
+  var h = rows.length, w = rows[0].length;
+  var wrap = document.createElement("div");
+  wrap.style.width = (w * px) + "px";
+  wrap.style.height = (h * px) + "px";
+  wrap.style.position = "relative";
+  wrap.style.flexShrink = "0";
+  var dot = document.createElement("div");
+  var shadows = [];
+  rows.forEach(function (row, y) {
+    row.split("").forEach(function (ch, x) {
+      if (ch !== "." && colors[ch]) shadows.push((x * px) + "px " + (y * px) + "px 0 0 " + colors[ch]);
+    });
+  });
+  dot.style.cssText = "position:absolute;left:0;top:0;width:" + px + "px;height:" + px + "px;box-shadow:" + shadows.join(",");
+  wrap.appendChild(dot);
+  return wrap;
+}
+
+var HOUSE_ROWS = [
+  ".....BBBBBB.....",
+  "....BBBBBBBB....",
+  "...BBBBBBBBBB...",
+  "..BBBBBBBBBBBB..",
+  ".BBBBBBBBBBBBBB.",
+  "BBBBBBBBBBBBBBBB",
+  ".WWWWWWWWWWWWWW.",
+  ".WLLLWWDDWWLLLW.",
+  ".WLLLWWDDWWLLLW.",
+  ".WWWWWWDDWWWWWW.",
+  ".WWWWWWDDWWWWWW.",
+  ".WWWWWWDDWWWWWW."
+];
+var HOUSE_COLORS = { B: "#2f6fd0", W: "#fff3d6", D: "#8a5a2b", L: "#9fd8ef" };
+
+var KITCHEN_ROWS = [
+  ".....RRRRRRRR.....",
+  "....RRRRRRRRRR....",
+  "...RRRRRRRRRRRR...",
+  "..RRRRRRRRRRRRRR..",
+  ".RRRRRRRRRRRRRRRR.",
+  "..SSSSSSSSSSSSSS..",
+  "..S.KK.SSSS.KK.S..",
+  ".OYOYOYOYOYOYOYO.",
+  ".WWWWWWWDDWWWWWW.",
+  ".WWWWWWWDDWWWWWW.",
+  ".WWWWWWWDDWWWWWW."
+];
+var KITCHEN_COLORS = { R: "#b5652a", S: "#fff3d6", K: "#20303c", O: "#f39c3d", Y: "#ffd23e", W: "#ffe9c9", D: "#8a5a2b" };
+
+var GC_ROWS = [
+  ".....PPPPPP.....",
+  "....PPPPPPPP....",
+  "...PPPPPPPPPP...",
+  "..PPPPPPPPPPPP..",
+  ".PPPPPPPPPPPPPP.",
+  "..SSSSSSSSSSSS..",
+  "..S...KKK...S...",
+  ".VVVVVVDDVVVVVV.",
+  ".VVVVVVDDVVVVVV.",
+  ".VVVVVVDDVVVVVV."
+];
+var GC_COLORS = { P: "#8b5cf6", S: "#ffd23e", K: "#20303c", V: "#f1e7ff", D: "#6d3fc4" };
+
+var TREE_ROWS = [
+  "...GGGG...",
+  "..GgGGgG..",
+  ".GGPGGPGG.",
+  "GGGGGGGGGG",
+  "GGPGGgGPGG",
+  ".GGGGGGGG.",
+  "..GGGGGG..",
+  "....TT....",
+  "....TT...."
+];
+var TREE_COLORS = { G: "#2e9e4f", g: "#5cbf4a", P: "#ff9ec4", T: "#8a5a2b" };
+
+var CLOUD_ROWS = [
+  "....WWWWWW......",
+  "..WWWWWWWWWW....",
+  ".WWWWWWWWWWWWWW.",
+  "WWWWWWWWWWWWWWWW",
+  ".WWWWWWWWWWWWWW..",
+  "..ssssssssssss.."
+];
+var CLOUD_COLORS = { W: "#ffffff", s: "#dfeef5" };
+
+var STAR_ROWS = [
+  ".....S.....",
+  ".....S.....",
+  "....SSS....",
+  "SSSSSSSSSSS",
+  ".SSSSSSSSS.",
+  "..SSSSSSS..",
+  "...SS.SS...",
+  "...S...S...",
+  "..SS...SS.."
+];
+var STAR_COLORS = { S: "#b9cfd9" };
+
+function bldgEl(rows, colors, px, label, onClick) {
+  var el = document.createElement("div");
+  el.className = "bldg";
+  el.appendChild(pxEl(rows, colors, px));
+  var s = document.createElement("div");
+  s.className = "sign";
+  s.textContent = label;
+  el.appendChild(s);
+  if (onClick) el.addEventListener("click", onClick);
+  return el;
+}
+
+/* ===== 個人マークのドット絵アイコン（5段階） ===== */
+var MARK_SPRITES = {
+  5: { colors: { Y: "#ffd83d", K: "#20303c", S: "#ff9f1c" }, rows: [
+    "S............S",
+    "...YYYYYYYY...",
+    "..YYYYYYYYYY..",
+    ".YYYYYYYYYYYY.",
+    ".YYKKYYYYKKYY.",
+    ".YYYYYYYYYYYY.",
+    ".YYYYYYYYYYYY.",
+    "..YY.KKKK.YY..",
+    "...YYYYYYYY...",
+    "S............S"
+  ]},
+  4: { colors: { Y: "#ffd83d", K: "#20303c" }, rows: [
+    "..YYYYYYYY..",
+    ".YYYYYYYYYY.",
+    "YYYYYYYYYYYY",
+    "YYKKYYYYKKYY",
+    "YYYYYYYYYYYY",
+    "YYYYYYYYYYYY",
+    ".YY.KKKK.YY.",
+    "..YYYYYYYY.."
+  ]},
+  3: { colors: { C: "#f2e3c6", K: "#20303c" }, rows: [
+    "..CCCCCCCC..",
+    ".CCCCCCCCCC.",
+    "CCCCCCCCCCCC",
+    "CCKKCCCCKKCC",
+    "CCCCCCCCCCCC",
+    "CCCCCCCCCCCC",
+    ".CCCCKKKCCC.",
+    "..CCCCCCCC.."
+  ]},
+  2: { colors: { B: "#a8c6e8", K: "#20303c", D: "#4a90d9" }, rows: [
+    "..BBBBBBBB..",
+    ".BBBBBBBBBB.",
+    "BBBBBBBBBBBD",
+    "BBKKKBBKKKBB",
+    "BBBBBBBBBBBB",
+    "BBBB.KKK.BBB",
+    ".BBBK...KBB.",
+    "..BBBBBBBB.."
+  ]},
+  1: { colors: { G: "#e8edf2", K: "#20303c" }, rows: [
+    "...GGGGGG...",
+    "..GGGGGGGG..",
+    ".GGGGGGGGGG.",
+    ".GGGGGGGGGG.",
+    ".GKKKGGKKKG.",
+    ".GGGGKKGGGG.",
+    "..GGGGGGGG..",
+    "..GKGKGKGG..",
+    "...GGGGGG..."
+  ]}
+};
+function markIconEl(lv, px) {
+  var sp = MARK_SPRITES[lv] || MARK_SPRITES[3];
+  return pxEl(sp.rows, sp.colors, px);
+}
+
 /* ===== 世界マップ ===== */
 function renderHome() {
   var d = state.data;
   var badges = d.badges || [];
   var lv = 1 + Math.floor(badges.length / 3);
   var w = weatherOf(d.today);
-  $("home-status").innerHTML = "Lv." + lv + "　バッジ " + badges.length + "　<span class='wdot' style='background:" + (WEATHERS[w] || "#ccc") + "'></span>" + esc(w);
+  var hdots = "";
+  badges.forEach(function (b) {
+    var col = "#e8a812", ic = "★";
+    if (b.badge_key !== "wish_done") {
+      for (var bi = 0; bi < BADGE_CATALOG.length; bi++) {
+        if (BADGE_CATALOG[bi].key === b.badge_key) { col = BADGE_CATALOG[bi].color; ic = BADGE_CATALOG[bi].icon; }
+      }
+    }
+    hdots += "<span class='hbadge' style='background:" + col + "'>" + esc(ic) + "</span>";
+  });
+  if (!hdots) hdots = "<span class='hbadges-empty'>バッジ 0</span>";
+  $("home-status").innerHTML = "<span class='lvtag'>Lv." + lv + "</span>" +
+    "<span style='white-space:nowrap'><span class='wdot' style='background:" + (WEATHERS[w] || "#ccc") + "'></span>" + esc(w) + "</span>" +
+    "<span class='hbadges'>" + hdots + "</span>";
 
   var map = $("map");
   map.innerHTML = "";
@@ -519,63 +728,100 @@ function renderHome() {
     map.appendChild(el); return el;
   }
   /* 道 */
-  add("path", "left:0;top:64%;width:100%;height:9%;");
-  add("path", "left:45%;top:34%;width:9%;height:66%;");
-  /* 池と木 */
-  add("pond", "left:5%;top:44%;width:24%;height:15%;");
-  add("tree", "left:88%;top:6%;width:34px;height:34px;");
-  add("tree", "left:4%;top:78%;width:28px;height:28px;");
-  add("tree", "left:90%;top:80%;width:30px;height:30px;");
+  add("path", "left:0;top:79%;width:100%;height:9%;");
+  add("path", "left:46%;top:42%;width:8%;height:46%;");
+  /* 池 */
+  add("pond", "left:38%;top:60%;width:27%;height:15%;");
+  /* 木（ドット絵） */
+  [["3%", "30%"], ["90%", "36%"], ["88%", "84%"], ["30%", "8%"]].forEach(function (p) {
+    var t = document.createElement("div");
+    t.className = "tree";
+    t.style.left = p[0]; t.style.top = p[1];
+    t.appendChild(pxEl(TREE_ROWS, TREE_COLORS, 3));
+    map.appendChild(t);
+  });
+  /* 草地の小花 */
+  [["14%", "48%"], ["58%", "18%"], ["24%", "92%"], ["76%", "72%"], ["8%", "68%"], ["52%", "90%"]].forEach(function (p, i) {
+    var f = document.createElement("div");
+    f.className = "flower";
+    var fc = ["#ff9ec4", "#ffd83d", "#ffffff"][i % 3];
+    f.style.left = p[0]; f.style.top = p[1];
+    f.style.background = "#fff3a0";
+    f.style.boxShadow = "0 -5px 0 " + fc + ",0 5px 0 " + fc + ",-5px 0 0 " + fc + ",5px 0 0 " + fc;
+    map.appendChild(f);
+  });
+
+  /* 未開放エリア（雲で隠す） */
+  var locked = document.createElement("div");
+  locked.className = "locked";
+  locked.style.cssText = "right:1%;top:3%;width:37%;height:31%;";
+  var lstar = pxEl(STAR_ROWS, STAR_COLORS, 3);
+  lstar.style.cssText = "position:absolute;left:34%;top:0;opacity:.75;";
+  locked.appendChild(lstar);
+  var cl1 = pxEl(CLOUD_ROWS, CLOUD_COLORS, 4);
+  cl1.style.cssText = "position:absolute;left:0;bottom:20%;";
+  locked.appendChild(cl1);
+  var cl2 = pxEl(CLOUD_ROWS, CLOUD_COLORS, 4);
+  cl2.style.cssText = "position:absolute;right:0;bottom:0;";
+  locked.appendChild(cl2);
+  var lsign = document.createElement("div");
+  lsign.className = "sign";
+  lsign.textContent = "まだ ひみつ";
+  lsign.style.cssText = "position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);";
+  locked.appendChild(lsign);
+  map.appendChild(locked);
 
   /* 家（タップ→日記） */
-  var house = add("bldg", "left:5%;top:9%;width:32%;height:27%;");
-  house.innerHTML = "<div class='sign'>ふたりのいえ</div><div class='roof' style='height:38%;background:#c65b39;'></div><div class='wall' style='height:62%;'><div class='door'></div></div>";
+  var house = bldgEl(HOUSE_ROWS, HOUSE_COLORS, 4, "ふたりのいえ", function () { show("diary"); });
+  house.style.left = "4%"; house.style.top = "30%";
   house.title = "にっき";
-  house.addEventListener("click", function () { show("diary"); });
+  map.appendChild(house);
 
   /* 台所（タップ→写真） */
-  var kitchen = add("bldg", "left:41%;top:9%;width:21%;height:23%;");
-  kitchen.innerHTML = "<div class='sign'>だいどころ</div><div class='roof' style='height:36%;background:#e8873a;'></div><div class='wall' style='height:64%;'><div class='door'></div></div>";
+  var kitchen = bldgEl(KITCHEN_ROWS, KITCHEN_COLORS, 4, "だいどころ", function () { show("photos"); });
+  kitchen.style.left = "37%"; kitchen.style.top = "25%";
   kitchen.title = "しゃしん";
-  kitchen.addEventListener("click", function () { show("photos"); });
+  map.appendChild(kitchen);
 
   /* 花壇（タップ→バッジ）。花の数は写真の枚数で増える */
   var photos = (d.messages || []).filter(function (m) { return m.kind === "photo"; });
-  var bed = add("flowerbed", "left:67%;top:10%;width:28%;height:17%;");
+  var bed = add("flowerbed", "left:4%;top:4%;width:31%;height:16%;");
   var fn = Math.min(photos.length, 12);
-  var fcols = ["#e5638c", "#ffd83d", "#ffffff", "#f59e0b"];
+  var fcols = ["#ff9ec4", "#ffd83d", "#ffffff", "#f59e0b"];
   for (var i = 0; i < fn; i++) {
     var f = document.createElement("div");
     f.className = "flower";
-    f.style.left = (8 + (i % 4) * 26) + "%";
-    f.style.top = (14 + Math.floor(i / 4) * 30) + "%";
-    f.style.background = fcols[i % fcols.length];
+    f.style.left = (10 + (i % 4) * 24) + "%";
+    f.style.top = (18 + Math.floor(i / 4) * 28) + "%";
+    f.style.background = "#fff3a0";
+    var fc2 = fcols[i % fcols.length];
+    f.style.boxShadow = "0 -5px 0 " + fc2 + ",0 5px 0 " + fc2 + ",-5px 0 0 " + fc2 + ",5px 0 0 " + fc2;
     bed.appendChild(f);
   }
   var bsign = document.createElement("div");
   bsign.className = "sign"; bsign.textContent = "はなばたけ";
-  bsign.style.cssText = "position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#fffdf4;border:2px solid #2f6b3a;color:#2f6b3a;font-size:10px;padding:1px 6px;border-radius:8px;white-space:nowrap;";
   bed.appendChild(bsign);
   bed.addEventListener("click", function () { show("badges"); });
 
   /* ゲームコーナー */
-  var gc = add("bldg", "left:63%;top:42%;width:33%;height:26%;");
-  gc.innerHTML = "<div class='sign'>ゲームコーナー</div><div class='roof' style='height:38%;background:#7b4fa6;'></div><div class='wall' style='height:62%;background:#efe3ff;'><div class='door'></div></div>";
-  gc.addEventListener("click", function () { show("game"); });
+  var gc = bldgEl(GC_ROWS, GC_COLORS, 4, "ゲームコーナー", function () { show("game"); });
+  gc.style.left = "68%"; gc.style.top = "47%";
+  map.appendChild(gc);
 
   /* 二人のキャラ */
-  [["shun", "27%"], ["ari", "57%"]].forEach(function (pair) {
+  [["shun", "26%"], ["ari", "57%"]].forEach(function (pair) {
     var slot = pair[0];
     var c = document.createElement("div");
     c.className = "char";
-    c.style.left = pair[1]; c.style.top = "50%";
+    c.style.left = pair[1]; c.style.top = "64%";
     var nm = document.createElement("div"); nm.className = "cname"; nm.textContent = NAMES[slot];
     c.appendChild(nm);
     c.appendChild(spriteEl(slot, 3));
     var mk = (d.marks || {})[slot];
     if (mk) {
       var b = document.createElement("div");
-      b.className = "cbadge"; b.style.background = markOf(mk.level).color;
+      b.className = "cbadge";
+      b.appendChild(markIconEl(mk.level, 1));
       c.appendChild(b);
     }
     c.addEventListener("click", function () { openCharPopup(slot); });
@@ -599,7 +845,7 @@ function openCharPopup(slot) {
   var m = mk ? markOf(mk.level) : null;
   var html = "<h3>" + esc(NAMES[slot]) + "</h3>";
   if (m) {
-    html += "<div class='pmark' style='background:" + m.color + "'></div><div class='plv'>いま： " + esc(m.name) + "</div>";
+    html += "<div class='pmark' id='pop-markic'></div><div class='plv'>いま： " + esc(m.name) + "</div>";
   } else {
     html += "<div class='plv' style='margin-top:10px'>マークは まだ ついてない</div>";
   }
@@ -608,6 +854,7 @@ function openCharPopup(slot) {
   }
   html += "<button class='plainbtn' id='pop-close'>とじる</button>";
   $("pop-box").innerHTML = html;
+  if (m) $("pop-markic").appendChild(markIconEl(m.lv, 5));
   $("popup").classList.add("on");
   $("pop-close").addEventListener("click", function () { $("popup").classList.remove("on"); });
   if (slot === state.me) {
@@ -615,7 +862,8 @@ function openCharPopup(slot) {
     MARKS.forEach(function (mm) {
       var b = document.createElement("button");
       b.className = "markbtn" + (m && m.lv === mm.lv ? " on" : "");
-      b.innerHTML = "<span class='mdot' style='background:" + mm.color + "'></span>" + esc(mm.name);
+      b.appendChild(markIconEl(mm.lv, 2));
+      var bnm = document.createElement("span"); bnm.textContent = mm.name; b.appendChild(bnm);
       b.addEventListener("click", function () {
         rpc("fa_set_mark", { p_slot: state.me, p_level: mm.lv }).then(function () {
           $("popup").classList.remove("on");
@@ -889,7 +1137,8 @@ function renderSettings() {
   MARKS.forEach(function (mm) {
     var b = document.createElement("button");
     b.className = "markbtn" + (cur && cur.level === mm.lv ? " on" : "");
-    b.innerHTML = "<span class='mdot' style='background:" + mm.color + "'></span>" + esc(mm.name);
+    b.appendChild(markIconEl(mm.lv, 2));
+    var bnm = document.createElement("span"); bnm.textContent = mm.name; b.appendChild(bnm);
     b.addEventListener("click", function () {
       rpc("fa_set_mark", { p_slot: state.me, p_level: mm.lv })
         .then(function () { toast("マークをつけたよ"); return loadAll(); })
