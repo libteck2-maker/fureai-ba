@@ -385,6 +385,8 @@ var state = {
   me: localStorage.getItem("fa_me") || "",
   data: null,
   mediaUrls: {},
+  mediaRetried: {},
+  mediaFailed: {},
   screen: "gate",
   diaryMonth: null,
   photoMonth: null
@@ -455,17 +457,61 @@ function loadAll() {
     });
   });
 }
+/* 署名URLの取得も、アップロードと同じ生fetch方式にする。
+   supabase-js の createSignedUrls は実機で失敗しても握り潰され、
+   写真が永久に「読み込み中」になる不具合があったため使わない。
+   応答の signedURL は相対パス（/object/sign/...）で返るので、
+   SUPABASE_URL + "/storage/v1" を前置して完全なURLにする。失敗時は全体を1回だけ再試行。 */
 function refreshMediaUrls() {
   var paths = [];
   (state.data.messages || []).forEach(function (m) {
     if (m.media_path && paths.indexOf(m.media_path) < 0) paths.push(m.media_path);
   });
   if (!paths.length) return Promise.resolve();
-  return sb.storage.from("fa-media").createSignedUrls(paths, 3600).then(function (res) {
-    (res.data || []).forEach(function (r) {
-      if (r.signedUrl) state.mediaUrls[r.path] = r.signedUrl;
+  function attempt() {
+    return fetch(SUPABASE_URL + "/storage/v1/object/sign/fa-media", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ expiresIn: 3600, paths: paths })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("sign " + res.status);
+      return res.json();
+    }).then(function (rows) {
+      (rows || []).forEach(function (r) {
+        if (r.path && r.signedURL) state.mediaUrls[r.path] = SUPABASE_URL + "/storage/v1" + r.signedURL;
+      });
     });
-  }).catch(function () {});
+  }
+  return attempt().catch(function () { return attempt(); }).catch(function () {});
+}
+/* トークを開いた時点で、URLが無いメディアがあれば取り直してから描き直す */
+function ensureMediaUrls() {
+  if (!state.data) return;
+  var missing = (state.data.messages || []).some(function (m) {
+    return m.media_path && !state.mediaUrls[m.media_path] && !state.mediaFailed[m.media_path];
+  });
+  if (!missing) return;
+  refreshMediaUrls().then(function () { if (state.screen === "talk") renderTalk(); });
+}
+/* 画像の読み込みに失敗したら、URL再取得＋再描画を1回だけ試す。
+   それでも駄目なら「表示できなかった」と出して、永久の読み込み中にしない。 */
+function onMediaImgError(img) {
+  var p = img.getAttribute("data-mpath");
+  img.onerror = null;
+  if (!p) return;
+  if (state.mediaRetried[p]) {
+    state.mediaFailed[p] = true;
+    delete state.mediaUrls[p];
+    renderTalk();
+    return;
+  }
+  state.mediaRetried[p] = true;
+  delete state.mediaUrls[p];
+  refreshMediaUrls().then(function () { renderTalk(); });
 }
 function syncTodayWeather() {
   var d = state.data; if (!d) return;
@@ -506,6 +552,7 @@ function show(name) {
   $("fab").style.display = (name !== "gate" && name !== "talk") ? "block" : "none";
   $("menu").classList.remove("on");
   window.scrollTo(0, 0);
+  if (name === "talk") ensureMediaUrls();
 }
 function renderAll() {
   if (!state.data) return;
@@ -1070,7 +1117,9 @@ function renderTalk() {
     var html = "<span class='who'>" + esc(NAMES[m.sender]) + "</span>";
     if (m.kind === "photo") {
       var u = state.mediaUrls[m.media_path];
-      html += u ? "<img src='" + esc(u) + "' alt='写真'>" : "（写真を読み込み中）";
+      if (state.mediaFailed[m.media_path]) html += "（写真を表示できなかった）";
+      else if (u) html += "<img src='" + esc(u) + "' alt='写真' data-mpath='" + esc(m.media_path) + "' onerror='onMediaImgError(this)'>";
+      else html += "（写真を読み込み中）";
     } else if (m.kind === "video") {
       var vu = state.mediaUrls[m.media_path];
       html += vu ? "<video src='" + esc(vu) + "' controls playsinline preload='metadata'></video>" : "（動画を読み込み中）";
@@ -1358,6 +1407,7 @@ function renderGame() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+    { date: "2026-11-27", text: "写真がトークで表示されない問題を直した" },
     { date: "2026-11-27", text: "写真が送れるように直した（送り方の仕組みを変更）。キャラの絵を世界の画風に合わせ、バッジはタップで詳細が出て、そのまま戻れる形にした" },
     { date: "2026-11-27", text: "ホームの世界を1枚のドット絵に作り直した（建物と背景の粒度を統一）。ゲームコーナーはガチャ本来の画面だけにした" },
     { date: "2026-11-27", text: "デザインを作り込んだ。ドット絵の世界に動き（キャラ・雲・天気）を入れ、ゲームコーナーを全面表示にした" },
