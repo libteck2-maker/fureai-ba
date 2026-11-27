@@ -88,9 +88,10 @@
   .menu-box button:active::before { visibility: visible; }
 
   /* ===== トーク ===== */
-  #talk { background: #eef7e0; background-image: radial-gradient(rgba(90,140,60,.10) 1.5px, transparent 1.7px); background-size: 22px 22px; }
+  #talk { height: 100dvh; background: #eef7e0; background-image: radial-gradient(rgba(90,140,60,.10) 1.5px, transparent 1.7px); background-size: 22px 22px; }
   #talklist { flex: 1; overflow-y: auto; padding: 12px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
   .daysep { align-self: center; background: #0a6531; color: #fff6c9; border: 2px solid #063f1e; font-size: 11px; padding: 2px 10px; border-radius: 3px; margin: 6px 0 2px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .morebtn { align-self: center; background: #fffdf4; color: #0a6531; border: 2px solid #20303c; font-size: 12px; padding: 7px 14px; border-radius: 6px; margin: 2px 0 6px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .msg { max-width: 78%; padding: 8px 11px; border-radius: 6px; font-size: 15px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; box-shadow: 0 2px 0 rgba(0,0,0,.13); }
   .msg.me { align-self: flex-end; background: #b8e986; border: 3px solid #4d7c2a; }
   .msg.you { align-self: flex-start; background: #fffdf4; border: 3px solid #20303c; }
@@ -99,7 +100,9 @@
   .msg img, .msg video { max-width: 100%; border-radius: 4px; display: block; border: 2px solid rgba(32,48,60,.35); }
   .reqbanner { margin: 10px 10px 0; background: #ffe1e1; border: 3px solid #c0392b; color: #8c2b20; border-radius: 4px; padding: 9px 12px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.13); }
   .reqbanner.wait { background: #fff3cd; border-color: #b8860b; color: #7a5b00; }
-  #composer { background: #fffdf4; border-top: 4px solid #0a6531; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 7px; align-items: flex-end; position: sticky; bottom: 0; }
+  #composer { background: #fffdf4; border-top: 4px solid #0a6531; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; position: sticky; bottom: 0; }
+  #composer .crow { display: flex; gap: 7px; align-items: flex-end; }
+  #composer .crow-icons { align-items: center; }
   #composer textarea { flex: 1; min-width: 80px; border: 2px solid #20303c; border-radius: 6px; padding: 13px 12px; font-size: 17px; line-height: 1.4; resize: none; min-height: 52px; max-height: 132px; background: #fff; }
   #composer button { border: 2px solid #20303c; background: #fffdf4; color: #0a6531; border-radius: 6px; padding: 14px 6px; font-size: 13px; min-height: 52px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
   #composer button:active { transform: translateY(2px); box-shadow: none; }
@@ -264,11 +267,15 @@
   <div id="reqarea"></div>
   <div id="talklist"></div>
   <div id="composer">
-    <button id="btn-cam" class="icobtn" aria-label="さつえい" title="さつえい"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="4" width="10" height="3" fill="#20303c"/><rect x="2" y="7" width="20" height="12" fill="#20303c"/><rect x="4" y="9" width="16" height="8" fill="#fdfdf6"/><rect x="9" y="10" width="6" height="6" fill="#0a6531"/><rect x="11" y="12" width="2" height="2" fill="#fff6c9"/><rect x="18" y="9" width="2" height="2" fill="#e8b13c"/></svg></button>
-    <button id="btn-alb" class="icobtn" aria-label="しゃしん" title="しゃしん"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="4" width="18" height="16" fill="#20303c"/><rect x="5" y="6" width="14" height="12" fill="#fdfdf6"/><rect x="7" y="8" width="3" height="3" fill="#e8b13c"/><polygon points="6,18 11,12 14,15 16,13 18,18" fill="#0a6531"/></svg></button>
-    <button id="btn-vid" class="icobtn" aria-label="どうが" title="どうが"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="7" width="13" height="11" fill="#20303c"/><rect x="4" y="9" width="9" height="7" fill="#fdfdf6"/><polygon points="10,10 10,15 14,12.5" fill="#c93a3a" transform="translate(-3.5,0)"/><polygon points="15,10 22,6 22,19 15,15" fill="#20303c"/></svg></button>
-    <textarea id="msg-in" rows="1" placeholder="メッセージ"></textarea>
-    <button class="send" id="btn-send">おくる</button>
+    <div class="crow crow-main">
+      <textarea id="msg-in" rows="1" placeholder="メッセージ"></textarea>
+      <button class="send" id="btn-send">おくる</button>
+    </div>
+    <div class="crow crow-icons">
+      <button id="btn-cam" class="icobtn" aria-label="さつえい" title="さつえい"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="4" width="10" height="3" fill="#20303c"/><rect x="2" y="7" width="20" height="12" fill="#20303c"/><rect x="4" y="9" width="16" height="8" fill="#fdfdf6"/><rect x="9" y="10" width="6" height="6" fill="#0a6531"/><rect x="11" y="12" width="2" height="2" fill="#fff6c9"/><rect x="18" y="9" width="2" height="2" fill="#e8b13c"/></svg></button>
+      <button id="btn-alb" class="icobtn" aria-label="しゃしん" title="しゃしん"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="4" width="18" height="16" fill="#20303c"/><rect x="5" y="6" width="14" height="12" fill="#fdfdf6"/><rect x="7" y="8" width="3" height="3" fill="#e8b13c"/><polygon points="6,18 11,12 14,15 16,13 18,18" fill="#0a6531"/></svg></button>
+      <button id="btn-vid" class="icobtn" aria-label="どうが" title="どうが"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="7" width="13" height="11" fill="#20303c"/><rect x="4" y="9" width="9" height="7" fill="#fdfdf6"/><polygon points="10,10 10,15 14,12.5" fill="#c93a3a" transform="translate(-3.5,0)"/><polygon points="15,10 22,6 22,19 15,15" fill="#20303c"/></svg></button>
+    </div>
   </div>
   <input type="file" id="in-cam" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="in-alb" accept="image/*" style="display:none">
@@ -670,7 +677,12 @@ function show(name) {
   $("fab").style.display = (name !== "gate" && name !== "talk") ? "block" : "none";
   $("menu").classList.remove("on");
   window.scrollTo(0, 0);
-  if (name === "talk") ensureMediaUrls();
+  if (name === "talk") {
+    ensureMediaUrls();
+    var toBottom = function () { var l = $("talklist"); if (l && state.screen === "talk") l.scrollTop = l.scrollHeight; };
+    requestAnimationFrame(toBottom);
+    setTimeout(toBottom, 350);
+  }
   if (name === "plaza") renderPlaza();
 }
 function renderAll() {
@@ -1215,8 +1227,23 @@ function renderTalk() {
 
   var list = $("talklist");
   list.innerHTML = "";
+  var allMsgs = d.messages || [];
+  if (!state.talkShown) state.talkShown = 60;
+  var startIdx = Math.max(0, allMsgs.length - state.talkShown);
+  if (startIdx > 0) {
+    var moreBtn = document.createElement("button");
+    moreBtn.className = "morebtn";
+    moreBtn.textContent = "まえの話をみる（あと" + startIdx + "件）";
+    moreBtn.addEventListener("click", function () {
+      var h = list.scrollHeight, t = list.scrollTop;
+      state.talkShown += 60;
+      renderTalk();
+      list.scrollTop = t + (list.scrollHeight - h);
+    });
+    list.appendChild(moreBtn);
+  }
   var lastDay = "";
-  (d.messages || []).forEach(function (m) {
+  allMsgs.slice(startIdx).forEach(function (m) {
     if (m.day !== lastDay) {
       lastDay = m.day;
       var sep = document.createElement("div");
@@ -1561,6 +1588,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+    { date: "2026-11-27", text: "トークの入力欄を2段にして、上の段いっぱいに広げた。下の段に撮影・写真・動画のボタンが並ぶよ。あとトークを開くと一番新しい話から見えるようになって、古い話は「まえの話をみる」で遡れるようになった" },
     { date: "2026-11-27", text: "世界が広がったよ。家の前に「やりたいこと広場」ができて、ここで二人で書けるようになった。あと、えいがかん（しちょうノート）・えんぴつのいえ（書く筋肉）・せきしょ（狩場の関所）・ゆうびんきょく（林さんのポスト）の建物も増えた" },
     { date: "2026-11-27", text: "トークの入力欄をLINE式に広げた。撮影・写真・動画はアイコンのボタンになった" },
     { date: "2026-11-27", text: "メッセージを打つ欄を大きくした。あわせて、相手のトークや「写真送ってね」が来たら通知が届くようになった。通知は「せってい」で『通知を受け取る』を押して有効にしてね" },
