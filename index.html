@@ -103,6 +103,7 @@
   #composer { background: #fffdf4; border-top: 4px solid #0a6531; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; position: sticky; bottom: 0; }
   #composer .crow { display: flex; gap: 7px; align-items: flex-end; }
   #composer .crow-icons { align-items: center; }
+  #composer #btn-photoreq { margin-left: auto; min-height: 46px; padding: 8px 12px; font-size: 13px; }
   #composer textarea { flex: 1; min-width: 80px; border: 2px solid #20303c; border-radius: 6px; padding: 13px 12px; font-size: 17px; line-height: 1.4; resize: none; min-height: 52px; max-height: 132px; background: #fff; }
   #composer button { border: 2px solid #20303c; background: #fffdf4; color: #0a6531; border-radius: 6px; padding: 14px 6px; font-size: 13px; min-height: 52px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
   #composer button:active { transform: translateY(2px); box-shadow: none; }
@@ -262,7 +263,6 @@
   <div class="topbar">
     <button data-back>← もどる</button>
     <span class="ttl">とーく</span>
-    <button id="btn-photoreq">写真送ってね</button>
   </div>
   <div id="reqarea"></div>
   <div id="talklist"></div>
@@ -275,6 +275,7 @@
       <button id="btn-cam" class="icobtn" aria-label="さつえい" title="さつえい"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="4" width="10" height="3" fill="#20303c"/><rect x="2" y="7" width="20" height="12" fill="#20303c"/><rect x="4" y="9" width="16" height="8" fill="#fdfdf6"/><rect x="9" y="10" width="6" height="6" fill="#0a6531"/><rect x="11" y="12" width="2" height="2" fill="#fff6c9"/><rect x="18" y="9" width="2" height="2" fill="#e8b13c"/></svg></button>
       <button id="btn-alb" class="icobtn" aria-label="しゃしん" title="しゃしん"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="4" width="18" height="16" fill="#20303c"/><rect x="5" y="6" width="14" height="12" fill="#fdfdf6"/><rect x="7" y="8" width="3" height="3" fill="#e8b13c"/><polygon points="6,18 11,12 14,15 16,13 18,18" fill="#0a6531"/></svg></button>
       <button id="btn-vid" class="icobtn" aria-label="どうが" title="どうが"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="7" width="13" height="11" fill="#20303c"/><rect x="4" y="9" width="9" height="7" fill="#fdfdf6"/><polygon points="10,10 10,15 14,12.5" fill="#c93a3a" transform="translate(-3.5,0)"/><polygon points="15,10 22,6 22,19 15,15" fill="#20303c"/></svg></button>
+      <button id="btn-photoreq">写真送ってね</button>
     </div>
   </div>
   <input type="file" id="in-cam" accept="image/*" capture="environment" style="display:none">
@@ -1588,6 +1589,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+    { date: "2026-11-27", text: "「写真送ってね」ボタンを、トークの下の段の右側に引っ越したよ" },
     { date: "2026-11-27", text: "トークの入力欄を2段にして、上の段いっぱいに広げた。下の段に撮影・写真・動画のボタンが並ぶよ。あとトークを開くと一番新しい話から見えるようになって、古い話は「まえの話をみる」で遡れるようになった" },
     { date: "2026-11-27", text: "世界が広がったよ。家の前に「やりたいこと広場」ができて、ここで二人で書けるようになった。あと、えいがかん（しちょうノート）・えんぴつのいえ（書く筋肉）・せきしょ（狩場の関所）・ゆうびんきょく（林さんのポスト）の建物も増えた" },
     { date: "2026-11-27", text: "トークの入力欄をLINE式に広げた。撮影・写真・動画はアイコンのボタンになった" },
