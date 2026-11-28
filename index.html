@@ -56,9 +56,9 @@
 
   /* ===== 世界マップ ===== */
   #mapwrap { padding: 10px; }
-  #map { position: relative; width: 100%; aspect-ratio: 4 / 3; border: 4px solid #20303c; border-radius: 4px; overflow: hidden;
+  #map { position: relative; width: 100%; aspect-ratio: 1179 / 1350; border: 4px solid #20303c; border-radius: 4px; overflow: hidden;
     box-shadow: inset 0 0 0 3px #ffe98a, 0 4px 0 rgba(0,0,0,.15);
-    background: #ffffff url("assets/arisa-world.jpg") center / cover; }
+    background: #ffffff url("assets/arisa-world2.jpg") center / cover; }
   .bldgimg { position: absolute; z-index: 2; pointer-events: none; }
   #map .hotspot { z-index: 3; }
   .bldg { position: absolute; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; z-index: 4; }
@@ -1087,21 +1087,21 @@ function renderHome() {
     im.style.left = left; im.style.top = top; im.style.width = width;
     map.appendChild(im);
   }
-  bldg("assets/b-gesen.png", "66%", "0%", "33%");
+  bldg("assets/b-gesen.png", "75%", "0%", "24.5%");
   bldg("assets/b-eigakan.png", "1%", "1%", "21%");
-  bldg("assets/b-sekisho.png", "0%", "31%", "23%");
-  bldg("assets/b-yubin.png", "2%", "76%", "21%");
-  bldg("assets/b-enpitsu.png", "47%", "74%", "8.5%");
-  spot("27%", "19%", "27%", "25%", "ふたりのいえ", function () { show("diary"); });
-  spot("53%", "8%", "15%", "31%", "りんごの木", function () { show("badges"); });
-  spot("8%", "52%", "30%", "24%", "いけ", function () { show("photos"); });
-  spot("45%", "41%", "20%", "25%", "ふたり", function () { show("talk"); });
-  spot("62%", "70%", "33%", "28%", "すーぱー", function () { show("plaza"); });
-  spot("66%", "0%", "33%", "32%", "ゲーセン", function () { show("game"); });
-  spot("1%", "1%", "21%", "26%", "えいがかん", function () { openRoom("しちょうノート", "https://libteck2-maker.github.io/hayashi-notes/"); });
-  spot("0%", "31%", "23%", "22%", "せきしょ", function () { openRoom("狩場の関所", "https://libteck2-maker.github.io/kariba-sekisho/"); });
-  spot("2%", "76%", "21%", "22%", "ゆうびんきょく", function () { openRoom("林さんのポスト", "https://libteck2-maker.github.io/feed-reader/"); });
-  spot("47%", "74%", "8.5%", "24%", "えんぴつのいえ", function () { openRoom("書く筋肉", "https://libteck2-maker.github.io/kaite-sodateru/"); });
+  bldg("assets/b-sekisho.png", "0%", "20.3%", "23%");
+  bldg("assets/b-yubin.png", "5%", "78.5%", "22%");
+  bldg("assets/b-enpitsu.png", "51%", "77.8%", "8.5%");
+  spot("27%", "12.4%", "27%", "16.5%", "ふたりのいえ", function () { show("diary"); });
+  spot("53%", "5.2%", "24%", "20.5%", "りんごの木", function () { show("badges"); });
+  spot("8%", "34%", "30%", "16%", "いけ", function () { show("photos"); });
+  spot("45%", "26.9%", "20%", "16.5%", "ふたり", function () { show("talk"); });
+  spot("62%", "45.9%", "33%", "18.5%", "すーぱー", function () { show("plaza"); });
+  spot("75%", "0%", "24.5%", "21%", "ゲーセン", function () { show("game"); });
+  spot("1%", "0.7%", "21%", "22%", "えいがかん", function () { openRoom("しちょうノート", "https://libteck2-maker.github.io/hayashi-notes/"); });
+  spot("0%", "20.3%", "23%", "19%", "せきしょ", function () { openRoom("狩場の関所", "https://libteck2-maker.github.io/kariba-sekisho/"); });
+  spot("5%", "78.5%", "22%", "20%", "ゆうびんきょく", function () { openRoom("林さんのポスト", "https://libteck2-maker.github.io/feed-reader/"); });
+  spot("51%", "77.8%", "8.5%", "21%", "えんぴつのいえ", function () { openRoom("書く筋肉", "https://libteck2-maker.github.io/kaite-sodateru/"); });
 
   /* 天気の表現（既存の天気データに連動） */
   var wx = document.createElement("div");
@@ -1629,6 +1629,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-28", text: "せかいが ひろくなったよ！りんごの木が 見えるように ゲーセンを よせて、たてものに 続く 道を かいたよ。南にも 道が のびて、ゆうびんきょくと えんぴつのいえが 引っこしたよ" },
   { date: "2026-11-28", text: "せかいが ありさの えに なったよ！ゲーセン・えいがかん・せきしょ・ゆうびんきょく・えんぴつのいえは、ありさの えの テイストで モコが たてたよ。アイコンも ありさの えに なったよ" },
   { date: "2026-11-28", text: "世界の画面の右上にあった「よみこみ」と「メニュー」の文字を、コンパクトなアイコンのボタンに変えたよ。場所を取らなくなったよ" },
   { date: "2026-11-28", text: "おへや（他のアプリを開く画面）で、上の文字が見切れちゃうのを直したよ。あと、右下の「かく・のせる」ボタンは世界の画面だけに出るようにした。ホーム画面のアイコンも、世界のおうちと二人のドット絵に変えたよ（アイコンは追加し直すと新しい絵になるよ）" },
