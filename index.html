@@ -1090,8 +1090,6 @@ function renderHome() {
   bldg("assets/b-gesen.png", "75%", "0%", "24.5%");
   bldg("assets/b-eigakan.png", "1%", "1%", "21%");
   bldg("assets/b-sekisho.png", "0%", "20.3%", "23%");
-  bldg("assets/b-yubin.png", "5%", "78.5%", "22%");
-  bldg("assets/b-enpitsu.png", "51%", "77.8%", "8.5%");
   spot("27%", "12.4%", "27%", "16.5%", "ふたりのいえ", function () { show("diary"); });
   spot("53%", "5.2%", "24%", "20.5%", "りんごの木", function () { show("badges"); });
   spot("8%", "34%", "30%", "16%", "いけ", function () { show("photos"); });
@@ -1100,8 +1098,8 @@ function renderHome() {
   spot("75%", "0%", "24.5%", "21%", "ゲーセン", function () { show("game"); });
   spot("1%", "0.7%", "21%", "22%", "えいがかん", function () { openRoom("しちょうノート", "https://libteck2-maker.github.io/hayashi-notes/"); });
   spot("0%", "20.3%", "23%", "19%", "せきしょ", function () { openRoom("狩場の関所", "https://libteck2-maker.github.io/kariba-sekisho/"); });
-  spot("5%", "78.5%", "22%", "20%", "ゆうびんきょく", function () { openRoom("林さんのポスト", "https://libteck2-maker.github.io/feed-reader/"); });
-  spot("51%", "77.8%", "8.5%", "21%", "えんぴつのいえ", function () { openRoom("書く筋肉", "https://libteck2-maker.github.io/kaite-sodateru/"); });
+  spot("6%", "80%", "22%", "16%", "ゆうびんきょく", function () { openRoom("林さんのポスト", "https://libteck2-maker.github.io/feed-reader/"); });
+  spot("51.5%", "74%", "9%", "21.5%", "えんぴつのいえ", function () { openRoom("書く筋肉", "https://libteck2-maker.github.io/kaite-sodateru/"); });
 
   /* 天気の表現（既存の天気データに連動） */
   var wx = document.createElement("div");
@@ -1629,6 +1627,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-28", text: "せかいの 道を かき直したよ！えいがかんと スーパーの 下の 道が ちゃんと つながって、道の 色も そろえたよ" },
   { date: "2026-11-28", text: "せかいが ひろくなったよ！りんごの木が 見えるように ゲーセンを よせて、たてものに 続く 道を かいたよ。南にも 道が のびて、ゆうびんきょくと えんぴつのいえが 引っこしたよ" },
   { date: "2026-11-28", text: "せかいが ありさの えに なったよ！ゲーセン・えいがかん・せきしょ・ゆうびんきょく・えんぴつのいえは、ありさの えの テイストで モコが たてたよ。アイコンも ありさの えに なったよ" },
   { date: "2026-11-28", text: "世界の画面の右上にあった「よみこみ」と「メニュー」の文字を、コンパクトなアイコンのボタンに変えたよ。場所を取らなくなったよ" },
