@@ -1071,10 +1071,7 @@ function renderHome() {
     var el = document.createElement("div");
     el.className = "hotspot";
     el.style.cssText = "left:" + left + ";top:" + top + ";width:" + width + ";height:" + height + ";";
-    var s = document.createElement("div");
-    s.className = "sign";
-    s.textContent = label;
-    el.appendChild(s);
+    el.setAttribute("aria-label", label);
     el.addEventListener("click", onClick);
     map.appendChild(el);
     return el;
@@ -1627,6 +1624,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-28", text: "せかいの たてものの 表札（名前の札）を 外したよ。絵だけに なって スッキリしたよ" },
   { date: "2026-11-28", text: "せかいの 道を かき直したよ！えいがかんと スーパーの 下の 道が ちゃんと つながって、道の 色も そろえたよ" },
   { date: "2026-11-28", text: "せかいが ひろくなったよ！りんごの木が 見えるように ゲーセンを よせて、たてものに 続く 道を かいたよ。南にも 道が のびて、ゆうびんきょくと えんぴつのいえが 引っこしたよ" },
   { date: "2026-11-28", text: "せかいが ありさの えに なったよ！ゲーセン・えいがかん・せきしょ・ゆうびんきょく・えんぴつのいえは、ありさの えの テイストで モコが たてたよ。アイコンも ありさの えに なったよ" },
