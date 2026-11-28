@@ -7,7 +7,8 @@
 <title>ふれあい場（仮）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="manifest" href='data:application/manifest+json,{"name":"ふれあい場","short_name":"ふれあい場","display":"standalone","background_color":"#f3ecd9","theme_color":"#2f6b3a","start_url":"."}'>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href='data:application/manifest+json,{"name":"ふれあい場","short_name":"ふれあい場","display":"standalone","background_color":"#f3ecd9","theme_color":"#2f6b3a","start_url":".","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}'>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -114,6 +115,7 @@
 
   /* ===== 一覧系 ===== */
   .body-pad { padding: 12px 10px 90px; flex: 1; overflow-y: auto; }
+  #room .body-pad { position: relative; padding: 0; overflow: hidden; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .chip { border: 2px solid #20303c; background: #fffdf4; color: #20303c; border-radius: 4px; padding: 5px 12px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .chip:active { transform: translateY(2px); box-shadow: none; }
@@ -675,7 +677,7 @@ var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", 
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
-  $("fab").style.display = (name !== "gate" && name !== "talk") ? "block" : "none";
+  $("fab").style.display = (name === "home") ? "block" : "none";
   $("menu").classList.remove("on");
   window.scrollTo(0, 0);
   if (name === "talk") {
@@ -1640,6 +1642,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-28", text: "おへや（他のアプリを開く画面）で、上の文字が見切れちゃうのを直したよ。あと、右下の「かく・のせる」ボタンは世界の画面だけに出るようにした。ホーム画面のアイコンも、世界のおうちと二人のドット絵に変えたよ（アイコンは追加し直すと新しい絵になるよ）" },
   { date: "2026-11-28", text: "トークで送ったあと画面が上に飛んじゃうのを直したよ。送ったら一番新しいメッセージのところに留まるようになった。あと、メッセージを打つ欄とボタンを大きくして、打ちやすくしたよ" },
     { date: "2026-11-27", text: "「写真送ってね」ボタンを、トークの下の段の右側に引っ越したよ" },
     { date: "2026-11-27", text: "トークの入力欄を2段にして、上の段いっぱいに広げた。下の段に撮影・写真・動画のボタンが並ぶよ。あとトークを開くと一番新しい話から見えるようになって、古い話は「まえの話をみる」で遡れるようになった" },
