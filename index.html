@@ -1831,152 +1831,40 @@ function renderGym() {
   if (add) add.addEventListener("click", function () { $("gym-file").click(); });
 }
 
-function gymConvertAndUpload(file) {
+function gymUploadChunked(file) {
   if (!file) return;
   var add = $("gym-add");
   var orig = add ? add.textContent : "";
   function busy(t) { state.gymBusy = true; if (add) { add.disabled = true; add.textContent = t; } }
   function done() { state.gymBusy = false; if (add) { add.disabled = false; add.textContent = orig; } }
-  busy("どうがを よんでるよ…");
-  var url = URL.createObjectURL(file);
-  var vid = document.createElement("video");
-  vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.src = url;
-  var FRAMES = 10;
-  function fail(msg) { URL.revokeObjectURL(url); done(); toast(msg); }
-  /* 端末の中で絵が取れない動画は、生のまま送ってモコ側で変換する */
-  function gymUploadRaw() {
-    URL.revokeObjectURL(url);
-    if (file.size > 50 * 1024 * 1024) { done(); toast("この動画は大きすぎるから、モコに直接送ってね"); return; }
-    busy("モコに おくってるよ…");
-    var ext = (file.name.split(".").pop() || "mov").toLowerCase().replace(/[^a-z0-9]/g, "") || "mov";
-    var path = "gymraw/" + state.me + "/" + Date.now() + "." + ext;
-    uploadMedia(path, file, file.type || "video/quicktime").then(function () {
-      done(); toast("モコが変換中だよ。少し待つと積み上がるよ");
+  /* アプリでは変換しない。ファイルを細切れにしてそのまま送り、変換は全部モコ側。
+     細切れは中身を読み解かない単純作業なので、HDR等の形式でも送れる。
+     1ファイルの上限（50MB）も、20MBずつに切ることで当たらない。 */
+  var CHUNK = 20 * 1024 * 1024;
+  var ts = String(Date.now());
+  var ext = (file.name.split(".").pop() || "mov").toLowerCase().replace(/[^a-z0-9]/g, "") || "mov";
+  var parts = Math.max(1, Math.ceil(file.size / CHUNK));
+  var base = "gymraw/" + state.me + "/" + ts + "/";
+  busy("モコに おくってるよ… 0/" + parts);
+  var i = 0;
+  function sendPart() {
+    if (i >= parts) {
+      var manifest = { who: state.me, ext: ext, parts: parts, size: file.size };
+      var blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      uploadMedia(base + "manifest.json", blob, "application/json").then(function () {
+        done(); toast("モコが変換中だよ。少し待つと積み上がるよ");
+      }).catch(function () { done(); toast("送れなかった…もう一度ためしてね"); });
+      return;
+    }
+    var part = file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK));
+    var name = "part-" + ("000" + i).slice(-3);
+    uploadMedia(base + name, part, "application/octet-stream").then(function () {
+      i++;
+      busy("モコに おくってるよ… " + i + "/" + parts);
+      sendPart();
     }).catch(function () { done(); toast("送れなかった…もう一度ためしてね"); });
   }
-  vid.addEventListener("error", function () { gymUploadRaw(); }, { once: true });
-  vid.addEventListener("loadedmetadata", function () {
-    var dur = vid.duration, vw = vid.videoWidth, vh = vid.videoHeight;
-    if (!isFinite(dur) || dur <= 0 || !vw || !vh) { gymUploadRaw(); return; }
-    var fw = 72, fh = Math.round(fw * vh / vw);
-    if (fh > 96) { fh = 96; fw = Math.round(fh * vw / vh); }
-    if (fh < 24) { fh = 24; fw = Math.round(fh * vw / vh); }
-    var cell = document.createElement("canvas"); cell.width = fw; cell.height = fh;
-    var cx = cell.getContext("2d");
-    var sheet = document.createElement("canvas"); sheet.width = fw * FRAMES; sheet.height = fh;
-    var sx = sheet.getContext("2d");
-    var i = 0, advancing = false, seekTimer = null, mode = "seek", playTimer = null, playStart = 0;
-    busy("ドット絵に してるよ…");
-    /* 絵が乗っていない判定：全サンプル透明、または全部ほぼ真っ黒（不透明な黒で返る機種対策） */
-    function frameBlank(img) {
-      var d = img.data, anyAlpha = false, anyLight = false;
-      for (var p = 0; p < d.length; p += 16) {
-        if (d[p + 3] > 0) anyAlpha = true;
-        if (d[p] > 12 || d[p + 1] > 12 || d[p + 2] > 12) anyLight = true;
-        if (anyAlpha && anyLight) return false;
-      }
-      return !(anyAlpha && anyLight);
-    }
-    /* フレームが実際に画面へ出たタイミングを待つ（iOSは seeked 直後だと絵がまだ無いことがある） */
-    function afterFrame(cb) {
-      var called = false;
-      function go() { if (!called) { called = true; cb(); } }
-      if (vid.requestVideoFrameCallback) { try { vid.requestVideoFrameCallback(function () { go(); }); } catch (e) {} setTimeout(go, 700); }
-      else setTimeout(go, 60);
-    }
-    function grabFrame() {
-      try { cx.drawImage(vid, 0, 0, fw, fh); } catch (e) {}
-      var img = cx.getImageData(0, 0, fw, fh);
-      if (frameBlank(img)) return false;
-      var d = img.data;
-      for (var p = 0; p < d.length; p += 4) {
-        d[p] = Math.round(d[p] / 51) * 51;
-        d[p + 1] = Math.round(d[p + 1] / 51) * 51;
-        d[p + 2] = Math.round(d[p + 2] / 51) * 51;
-      }
-      cx.putImageData(img, 0, 0);
-      sx.drawImage(cell, i * fw, 0);
-      return true;
-    }
-    var drawRetries = 0;
-    function drawAndNext() {
-      var ok = grabFrame();
-      if (!ok && mode === "seek") {
-        /* 絵がまだ出ていないだけのことがあるので、少し待って同じフレームを描き直す */
-        if (drawRetries < 3) { drawRetries++; setTimeout(function () { if (mode === "seek") afterFrame(drawAndNext); }, 300); return; }
-        /* 機種・形式によってはシークしても絵がデコードされない。
-           最初のフレームがどうしても空なら、再生しながら拾う方式に切り替える */
-        if (i === 0) { startPlayback(); return; }
-      }
-      drawRetries = 0;
-      i++;
-      if (i < FRAMES) seekTo(); else finish();
-    }
-    /* iOS Safari はシーク完了が返らないことがあるため、2.5秒で見切って今のフレームで進む */
-    function seekTo() {
-      advancing = false;
-      try { vid.currentTime = Math.min(dur - 0.05, dur * (i + 0.5) / FRAMES); } catch (e) {}
-      clearTimeout(seekTimer);
-      seekTimer = setTimeout(function () { if (!advancing && mode === "seek") { advancing = true; afterFrame(drawAndNext); } }, 2500);
-    }
-    vid.addEventListener("seeked", function () {
-      if (mode !== "seek" || advancing) return;
-      advancing = true;
-      clearTimeout(seekTimer);
-      afterFrame(drawAndNext);
-    });
-    /* 再生しながらフレームを拾う方式。再生中は必ずデコードされるので絵が乗る */
-    function startPlayback() {
-      mode = "play";
-      clearTimeout(seekTimer);
-      i = 0;
-      sx.clearRect(0, 0, sheet.width, sheet.height);
-      playStart = Date.now();
-      try { vid.currentTime = 0; } catch (e) {}
-      vid.playbackRate = 3;
-      var p = vid.play();
-      if (p && p.catch) p.catch(function () {});
-      playTimer = setInterval(function () {
-        if (mode !== "play") { clearInterval(playTimer); return; }
-        var target = dur * (i + 0.5) / FRAMES;
-        if (vid.currentTime >= target || vid.ended) {
-          grabFrame();
-          i++;
-          busy("ドット絵に してるよ… " + Math.min(i, FRAMES) + "/" + FRAMES);
-          if (i >= FRAMES || vid.ended) { stopPlay(); return; }
-        }
-        if (Date.now() - playStart > Math.min(90000, dur * 1000 / 3 + 30000)) stopPlay();
-      }, 120);
-    }
-    function stopPlay() {
-      clearInterval(playTimer);
-      try { vid.pause(); } catch (e) {}
-      if (mode === "play") { mode = "fin"; finish(); }
-    }
-    vid.addEventListener("ended", function () { if (mode === "play") stopPlay(); });
-    function finish() {
-      clearTimeout(seekTimer); clearInterval(playTimer);
-      URL.revokeObjectURL(url);
-      /* 全部のフレームが空なら、生動画をモコ側の変換に回す（真っ黒のまま積み上げない） */
-      if (frameBlank(sx.getImageData(0, 0, sheet.width, sheet.height))) {
-        gymUploadRaw(); return;
-      }
-      sheet.toBlob(function (blob) {
-        if (!blob) { done(); toast("作れなかった…もう一度ためしてね"); return; }
-        busy("ジムに のせてるよ…");
-        var path = "workouts/" + state.me + "/" + Date.now() + ".png";
-        uploadMedia(path, blob, "image/png").then(function () {
-          return rpc("fa_workout_add", { p_who: state.me, p_media_path: path, p_frames: FRAMES, p_fw: fw, p_fh: fh });
-        }).then(function () {
-          done(); toast("積み上がったよ！");
-          return loadAll();
-        }).then(function () { renderGym(); }).catch(function () {
-          done(); toast("のせられなかった…もう一度ためしてね");
-        });
-      }, "image/png");
-    }
-    seekTo();
-  }, { once: true });
+  sendPart();
 }
 
 /* ===== 部屋（他のアプリへの入口） ===== */
@@ -2163,6 +2051,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-01", text: "ジムの動画の送り方が新しくなったよ。大きな動画もそのまま送れるよ。変換はモコがやるから、送ったら少し待ってね" },
   { date: "2026-12-01", text: "「6か月の家」のスタンプが、まる・よくできた・はなまるになったよ。長くやった日ほど大きなスタンプになるよ" },
   { date: "2026-12-01", text: "ホームの右下に「6か月の家」の建物が立ったよ。タップでも入れるようになったよ" },
   { date: "2026-12-01", text: "新しいお家「6か月の家」ができたよ！毎日なにかやったらスタンプがたまるよ。タイマー（10分・30分・1時間）が終わると通知が届くよ。入口の動画は音が出るから気をつけてね" },
@@ -2314,7 +2203,7 @@ $("btn-vid").addEventListener("click", function () { $("in-vid").click(); });
 $("in-cam").addEventListener("change", function () { uploadAndSend($("in-cam").files[0], "photo"); $("in-cam").value = ""; });
 $("in-alb").addEventListener("change", function () { uploadAndSend($("in-alb").files[0], "photo"); $("in-alb").value = ""; });
 $("in-vid").addEventListener("change", function () { uploadAndSend($("in-vid").files[0], "video"); $("in-vid").value = ""; });
-$("gym-file").addEventListener("change", function () { gymConvertAndUpload($("gym-file").files[0]); $("gym-file").value = ""; });
+$("gym-file").addEventListener("change", function () { gymUploadChunked($("gym-file").files[0]); $("gym-file").value = ""; });
 $("popup").addEventListener("click", function (e) { if (e.target === $("popup")) $("popup").classList.remove("on"); });
 $("btn-cmtback").addEventListener("click", function () { show(state.cmtReturn || "talk"); });
 $("cmt-send").addEventListener("click", sendComment);
