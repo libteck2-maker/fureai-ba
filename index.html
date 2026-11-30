@@ -1132,7 +1132,7 @@ function renderHome() {
   gymRoad.style.cssText = "position:absolute;left:6.79%;top:63.7%;width:47.5%;z-index:1;pointer-events:none";
   map.appendChild(gymRoad);
   var gymImg = document.createElement("img");
-  gymImg.src = "assets/b-gym.png"; gymImg.alt = "ジム";
+  gymImg.src = "assets/b-gym2.png"; gymImg.alt = "ジム";
   gymImg.style.cssText = "position:absolute;left:4%;top:55.5%;width:26%;z-index:2;pointer-events:none";
   map.appendChild(gymImg);
   spot("4%", "55.5%", "26%", "15.5%", "ジム", function () { show("gym"); });
@@ -1777,6 +1777,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-30", text: "ジムまでの道と、ジムのたてものの絵を直したよ" },
   { date: "2026-11-30", text: "ジムの積み上げがタワーになったよ。ありさの11月分（11/2から毎日）も積み上げたよ。ジムまでの道もつながったよ" },
   { date: "2026-11-30", text: "せかいにジムのたてものが立ったよ！ゆうびんきょくの上の空き地。窓から二人がトレーニングしてるのが見えるよ" },
   { date: "2026-11-30", text: "ジムができたよ！トレーニングの動画をのせると、ドット絵アニメになって壁に積み上がっていくよ。動画そのものは残らない仕組みだから、容量も軽いよ" },
