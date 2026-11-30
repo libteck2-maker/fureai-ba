@@ -135,12 +135,15 @@
   .notice-body { font-size: 14px; line-height: 1.5; }
   .photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
-  .gymcounts { display: flex; gap: 8px; margin-bottom: 10px; }
-  .gymcount { flex: 1; background: #fff6dc; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); padding: 8px; text-align: center; }
-  .gymcount .who { font-size: 13px; }
-  .gymcount .num { font-size: 26px; font-weight: bold; }
   .gymadd { width: 100%; padding: 14px; font-size: 17px; margin-bottom: 12px; }
-  .gymwall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gymtowers { display: flex; gap: 10px; align-items: flex-start; }
+  .tower { flex: 1; min-width: 0; }
+  .tower .thead { text-align: center; background: #fff6dc; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); padding: 6px 4px; margin-bottom: 8px; }
+  .tower .thead .who { font-size: 13px; }
+  .tower .thead .num { font-size: 24px; font-weight: bold; line-height: 1.1; }
+  .tower .blocks { display: flex; flex-direction: column-reverse; gap: 6px; }
+  .tower .ground { border-top: 4px solid #20303c; margin-top: 8px; }
+  .tower .tempty { text-align: center; font-size: 12px; padding: 12px 0; }
   .gymcell { border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); background: #10231a; position: relative; overflow: hidden; }
   .gymcell.shun { border-color: #2563eb; }
   .gymcell.ari { border-color: #e5638c; }
@@ -1124,6 +1127,10 @@ function renderHome() {
   spot("1%", "0.7%", "21%", "22%", "えいがかん", function () { openRoom("しちょうノート", "https://libteck2-maker.github.io/hayashi-notes/"); });
   spot("0%", "20.3%", "23%", "19%", "せきしょ", function () { openRoom("狩場の関所", "https://libteck2-maker.github.io/kariba-sekisho/"); });
   spot("6%", "80%", "22%", "16%", "ゆうびんきょく", function () { openRoom("林さんのポスト", "https://libteck2-maker.github.io/feed-reader/"); });
+  var gymRoad = document.createElement("img");
+  gymRoad.src = "assets/b-gymroad.png"; gymRoad.alt = "";
+  gymRoad.style.cssText = "position:absolute;left:13%;top:69.8%;width:9%;z-index:1;pointer-events:none";
+  map.appendChild(gymRoad);
   var gymImg = document.createElement("img");
   gymImg.src = "assets/b-gym.png"; gymImg.alt = "ジム";
   gymImg.style.cssText = "position:absolute;left:4%;top:55.5%;width:26%;z-index:2;pointer-events:none";
@@ -1628,25 +1635,27 @@ function renderGym() {
   var body = $("gym-body");
   if (!body) return;
   var ws = (state.data && state.data.workouts) || [];
-  var nShun = 0, nAri = 0;
-  ws.forEach(function (w) { if (w.who === "shun") nShun++; else if (w.who === "ari") nAri++; });
-  var html = "<div class='gymcounts'>"
-    + "<div class='gymcount'><div class='who'>" + esc(NAMES.shun) + "</div><div class='num'>" + nShun + "</div></div>"
-    + "<div class='gymcount'><div class='who'>" + esc(NAMES.ari) + "</div><div class='num'>" + nAri + "</div></div>"
-    + "</div>";
-  html += "<button class='gymadd' id='gym-add'>＋ どうがを のせる</button>";
-  if (!ws.length) {
-    html += "<div class='empty'>まだ何も積み上がってないよ。最初の動画をのせてみてね</div>";
-  } else {
-    html += "<div class='gymwall'>";
-    ws.forEach(function (w) {
-      var u = state.mediaUrls[w.media_path];
-      html += "<div class='gymcell " + w.who + "'><div class='dotwrap' style='aspect-ratio:" + w.fw + "/" + w.fh + "'>";
-      if (u) html += "<img src='" + esc(u) + "' alt='トレーニング' style='--fr:" + w.frames + "'>";
-      html += "</div><span class='gday'>" + esc(w.day.slice(5).replace("-", "/")) + "</span></div>";
-    });
-    html += "</div>";
+  function tower(slot) {
+    var mine = ws.filter(function (w) { return w.who === slot; });
+    var h = "<div class='tower'><div class='thead'><div class='who'>" + esc(NAMES[slot]) + "</div>"
+      + "<div class='num'>" + mine.length + "</div></div>";
+    if (!mine.length) {
+      h += "<div class='tempty'>まだ0</div>";
+    } else {
+      h += "<div class='blocks'>";
+      mine.forEach(function (w) {
+        var u = state.mediaUrls[w.media_path];
+        h += "<div class='gymcell " + w.who + "'><div class='dotwrap' style='aspect-ratio:" + w.fw + "/" + w.fh + "'>";
+        if (u) h += "<img src='" + esc(u) + "' alt='トレーニング' style='--fr:" + w.frames + "'>";
+        h += "</div><span class='gday'>" + esc(w.day.slice(5).replace("-", "/")) + "</span></div>";
+      });
+      h += "</div>";
+    }
+    h += "<div class='ground'></div></div>";
+    return h;
   }
+  var html = "<button class='gymadd' id='gym-add'>＋ どうがを のせる</button>"
+    + "<div class='gymtowers'>" + tower("shun") + tower("ari") + "</div>";
   body.innerHTML = html;
   var add = $("gym-add");
   if (add) add.addEventListener("click", function () { $("gym-file").click(); });
@@ -1768,6 +1777,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-30", text: "ジムの積み上げがタワーになったよ。ありさの11月分（11/2から毎日）も積み上げたよ。ジムまでの道もつながったよ" },
   { date: "2026-11-30", text: "せかいにジムのたてものが立ったよ！ゆうびんきょくの上の空き地。窓から二人がトレーニングしてるのが見えるよ" },
   { date: "2026-11-30", text: "ジムができたよ！トレーニングの動画をのせると、ドット絵アニメになって壁に積み上がっていくよ。動画そのものは残らない仕組みだから、容量も軽いよ" },
   { date: "2026-11-28", text: "せかいの たてものの 表札（名前の札）を 外したよ。絵だけに なって スッキリしたよ" },
