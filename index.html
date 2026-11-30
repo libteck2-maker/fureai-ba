@@ -102,6 +102,33 @@
   .msg.you { align-self: flex-start; background: #fffdf4; border: 3px solid #20303c; }
   .msg .who { display: block; font-size: 10px; color: #6b7a6d; margin-bottom: 2px; }
   .msg .tm { display: block; font-size: 10px; color: #8a978c; text-align: right; margin-top: 3px; }
+  /* ===== コメント（写真・動画にぶら下げる） ===== */
+  .cmtbar { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .cmtbtn { font-family: inherit; background: #fffdf4; border: 2px solid #20303c; color: #20303c; border-radius: 999px; font-size: 11px; padding: 3px 11px; box-shadow: 0 2px 0 rgba(0,0,0,.15); cursor: pointer; }
+  .cmtbtn:active { transform: translateY(2px); box-shadow: none; }
+  #cmtsheet { position: fixed; inset: 0; z-index: 80; display: none; }
+  #cmtsheet.on { display: block; }
+  #cmtsheet .backdrop { position: absolute; inset: 0; background: rgba(20,40,25,.45); }
+  #cmtsheet .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78dvh; background: #fffdf4; border-top: 4px solid #0a6531; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 24px rgba(0,0,0,.25); }
+  #cmtsheet .shead { display: flex; align-items: center; gap: 8px; }
+  #cmtsheet .shead .ttl { font-size: 14px; color: #0a6531; letter-spacing: .08em; }
+  #cmtsheet .shead .sub { font-size: 10px; color: #8a978c; }
+  #cmt-close { margin-left: auto; width: 34px; height: 34px; border: 2px solid #20303c; background: #fff; border-radius: 6px; font-size: 15px; color: #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  #cmt-close:active { transform: translateY(2px); box-shadow: none; }
+  #cmtlist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 10px 2px; min-height: 44px; }
+  #cmtlist .none { align-self: center; font-size: 12px; color: #8a978c; padding: 8px 0; }
+  .cmt { max-width: 82%; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; box-shadow: 0 2px 0 rgba(0,0,0,.10); }
+  .cmt.me { align-self: flex-end; background: #b8e986; border: 2px solid #4d7c2a; border-bottom-right-radius: 3px; }
+  .cmt.you { align-self: flex-start; background: #fff; border: 2px solid #20303c; border-bottom-left-radius: 3px; }
+  .cmt .ctm { display: block; font-size: 9px; color: #8a978c; text-align: right; margin-top: 2px; }
+  .cmt.stamp { font-size: 23px; line-height: 1.15; padding: 5px 11px; border-radius: 999px; }
+  #cmtstamps { display: flex; gap: 6px; padding: 2px 0 8px; }
+  #cmtstamps button { flex: 1; font-size: 19px; padding: 5px 0; background: #fff; border: 2px dashed rgba(32,48,60,.45); border-radius: 999px; cursor: pointer; }
+  #cmtstamps button:active { transform: translateY(2px); background: #fff6c9; }
+  #cmtform { display: flex; gap: 8px; align-items: center; }
+  #cmt-in { flex: 1; min-width: 60px; border: 2px solid #20303c; border-radius: 999px; padding: 10px 14px; font-size: 15px; background: #fff; font-family: inherit; }
+  #cmt-send { border: 2px solid #063f1e; background: #0e7a3d; color: #fff6c9; border-radius: 999px; padding: 10px 16px; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.18); font-family: inherit; }
+  #cmt-send:active { transform: translateY(2px); box-shadow: none; }
   .msg img, .msg video { max-width: 100%; border-radius: 4px; display: block; border: 2px solid rgba(32,48,60,.35); }
   .reqbanner { margin: 10px 10px 0; background: #ffe1e1; border: 3px solid #c0392b; color: #8c2b20; border-radius: 4px; padding: 9px 12px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.13); }
   .reqbanner.wait { background: #fff3cd; border-color: #b8860b; color: #7a5b00; }
@@ -437,6 +464,18 @@
 
 <!-- キャラポップアップ -->
 <div id="popup"><div class="pop-box" id="pop-box"></div></div>
+<div id="cmtsheet">
+  <div class="backdrop" id="cmt-backdrop"></div>
+  <div class="sheet">
+    <div class="shead"><span class="ttl">コメント</span><span class="sub" id="cmt-sub"></span><button id="cmt-close" type="button">×</button></div>
+    <div id="cmtlist"></div>
+    <div id="cmtstamps"></div>
+    <div id="cmtform">
+      <input id="cmt-in" type="text" placeholder="コメントを書く" autocomplete="off">
+      <button id="cmt-send" type="button">送る</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -1310,8 +1349,12 @@ function renderTalk() {
     }
     if (m.body) html += "<span>" + esc(m.body) + "</span>";
     html += "<span class='tm'>" + timeLabel(m.created_ms) + "</span>";
+    if (m.kind === "photo" || m.kind === "video") html += cmtBarHtml(m);
     el.innerHTML = html;
     list.appendChild(el);
+  });
+  list.querySelectorAll("[data-cmt]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openComments(btn.getAttribute("data-cmt")); });
   });
   if (stick) {
     list.scrollTop = list.scrollHeight;
@@ -1343,6 +1386,56 @@ function renderTalk() {
       el.addEventListener("loadedmetadata", adjust);
     }
   });
+}
+/* ===== コメント（写真・動画にぶら下げる。複数可・スタンプ可） ===== */
+var CMT_STAMPS = ["❤️", "😆", "😮", "😢", "✨", "👏"];
+function commentsFor(mid) {
+  return ((state.data && state.data.comments) || []).filter(function (c) { return c.message_id === mid; });
+}
+function cmtBarHtml(m) {
+  var n = commentsFor(m.id).length;
+  return "<div class='cmtbar'><button type='button' class='cmtbtn' data-cmt='" + m.id + "'>💬 コメント" + (n ? " " + n : "") + "</button></div>";
+}
+function openComments(mid) {
+  state.cmtTarget = mid;
+  var m = (state.data.messages || []).filter(function (x) { return x.id === mid; })[0];
+  $("cmt-sub").textContent = m ? (NAMES[m.sender] + "の" + (m.kind === "video" ? "動画" : "写真") + "・" + dayLabel(m.day)) : "";
+  renderCmtSheet();
+  $("cmtsheet").classList.add("on");
+}
+function closeComments() { $("cmtsheet").classList.remove("on"); state.cmtTarget = null; }
+function renderCmtSheet() {
+  var mid = state.cmtTarget; if (!mid) return;
+  var list = $("cmtlist");
+  var cs = commentsFor(mid);
+  list.innerHTML = "";
+  if (!cs.length) { list.innerHTML = "<div class='none'>まだコメントはないよ</div>"; return; }
+  cs.forEach(function (c) {
+    var el = document.createElement("div");
+    el.className = "cmt " + (c.who === state.me ? "me" : "you") + (c.stamp ? " stamp" : "");
+    el.innerHTML = (c.stamp ? esc(c.stamp) : esc(c.body)) + "<span class='ctm'>" + timeLabel(c.created_ms) + "</span>";
+    list.appendChild(el);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+function afterCmtSent(notifyText) {
+  notifyPartner("comment", notifyText);
+  return loadAll().then(function () { renderCmtSheet(); });
+}
+function sendComment() {
+  var v = $("cmt-in").value.trim();
+  if (!v || !state.cmtTarget) return;
+  var mid = state.cmtTarget;
+  rpc("fa_comment_add", { p_message_id: mid, p_who: state.me, p_body: v, p_stamp: null })
+    .then(function () { $("cmt-in").value = ""; return afterCmtSent(v); })
+    .catch(function () { toast("送れなかった…もう一度ためしてね"); });
+}
+function sendStamp(s) {
+  if (!state.cmtTarget) return;
+  var mid = state.cmtTarget;
+  rpc("fa_comment_add", { p_message_id: mid, p_who: state.me, p_body: null, p_stamp: s })
+    .then(function () { return afterCmtSent(s); })
+    .catch(function () { toast("送れなかった…もう一度ためしてね"); });
 }
 function sendText() {
   var v = $("msg-in").value.trim();
@@ -1516,6 +1609,12 @@ function openDay(day) {
     el.className = "msg " + (m.sender === state.me ? "me" : "you");
     el.style.maxWidth = "92%";
     el.innerHTML = inner;
+    if (m.kind === "photo" || m.kind === "video") {
+      var bar = document.createElement("div");
+      bar.innerHTML = cmtBarHtml(m);
+      el.appendChild(bar.firstChild);
+      el.querySelector("[data-cmt]").addEventListener("click", function () { openComments(m.id); });
+    }
     box.appendChild(el);
   });
 }
@@ -1777,6 +1876,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-30", text: "写真と動画にコメントが付けられるようになったよ。下の「コメント」ボタンから、言葉でもスタンプでもどうぞ" },
   { date: "2026-11-30", text: "ジムまでの道と、ジムのたてものの絵を直したよ" },
   { date: "2026-11-30", text: "ジムの積み上げがタワーになったよ。ありさの11月分（11/2から毎日）も積み上げたよ。ジムまでの道もつながったよ" },
   { date: "2026-11-30", text: "せかいにジムのたてものが立ったよ！ゆうびんきょくの上の空き地。窓から二人がトレーニングしてるのが見えるよ" },
@@ -1923,6 +2023,16 @@ $("in-alb").addEventListener("change", function () { uploadAndSend($("in-alb").f
 $("in-vid").addEventListener("change", function () { uploadAndSend($("in-vid").files[0], "video"); $("in-vid").value = ""; });
 $("gym-file").addEventListener("change", function () { gymConvertAndUpload($("gym-file").files[0]); $("gym-file").value = ""; });
 $("popup").addEventListener("click", function (e) { if (e.target === $("popup")) $("popup").classList.remove("on"); });
+$("cmt-backdrop").addEventListener("click", closeComments);
+$("cmt-close").addEventListener("click", closeComments);
+$("cmt-send").addEventListener("click", sendComment);
+$("cmt-in").addEventListener("keydown", function (e) { if (e.key === "Enter") sendComment(); });
+CMT_STAMPS.forEach(function (s) {
+  var b = document.createElement("button");
+  b.type = "button"; b.textContent = s;
+  b.addEventListener("click", function () { sendStamp(s); });
+  $("cmtstamps").appendChild(b);
+});
 document.querySelectorAll("[data-setwho]").forEach(function (b) {
   b.addEventListener("click", function () {
     state.me = b.getAttribute("data-setwho");
