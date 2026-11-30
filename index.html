@@ -21,7 +21,7 @@
   button { font-family: inherit; font-weight: 700; cursor: pointer; }
   input, textarea, select { font-family: inherit; font-weight: 700; }
 
-  .screen { display: none; min-height: 100dvh; flex-direction: column; }
+  .screen { display: none; height: 100dvh; flex-direction: column; overflow: hidden; }
   .screen.on { display: flex; }
 
   /* ===== ゲート ===== */
@@ -94,7 +94,7 @@
 
   /* ===== トーク ===== */
   #talk { height: 100dvh; background: #eef7e0; background-image: radial-gradient(rgba(90,140,60,.10) 1.5px, transparent 1.7px); background-size: 22px 22px; }
-  #talklist { flex: 1; overflow-y: auto; overflow-anchor: none; padding: 12px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
+  #talklist { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 12px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
   .daysep { align-self: center; background: #0a6531; color: #fff6c9; border: 2px solid #063f1e; font-size: 11px; padding: 2px 10px; border-radius: 3px; margin: 6px 0 2px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .morebtn { align-self: center; background: #fffdf4; color: #0a6531; border: 2px solid #20303c; font-size: 12px; padding: 7px 14px; border-radius: 6px; margin: 2px 0 6px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .msg { max-width: 78%; padding: 8px 11px; border-radius: 6px; font-size: 15px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; box-shadow: 0 2px 0 rgba(0,0,0,.13); }
@@ -110,7 +110,7 @@
   #cmt-media { padding: 10px 10px 0; }
   #cmt-media .who2 { font-size: 11px; color: #6b7a6d; margin-bottom: 4px; }
   #cmt-media img, #cmt-media video { width: 100%; max-height: 34dvh; object-fit: contain; border-radius: 4px; border: 2px solid rgba(32,48,60,.35); background: #10231a; display: block; }
-  #cmtlist { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 8px; }
+  #cmtlist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 8px; }
   #cmtlist .none { align-self: center; font-size: 12px; color: #8a978c; padding: 8px 0; }
   .cmt { max-width: 82%; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; box-shadow: 0 2px 0 rgba(0,0,0,.10); }
   .cmt.me { align-self: flex-end; background: #b8e986; border: 2px solid #4d7c2a; border-bottom-right-radius: 3px; }
@@ -141,7 +141,7 @@
   #composer button:disabled { opacity: .35; }
 
   /* ===== 一覧系 ===== */
-  .body-pad { padding: 12px 10px 90px; flex: 1; overflow-y: auto; }
+  .body-pad { padding: 12px 10px 90px; flex: 1; min-height: 0; overflow-y: auto; }
   #room .body-pad { position: relative; padding: 0; overflow: hidden; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .chip { border: 2px solid #20303c; background: #fffdf4; color: #20303c; border-radius: 4px; padding: 5px 12px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
@@ -1779,10 +1779,21 @@ function gymConvertAndUpload(file) {
   vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.src = url;
   var FRAMES = 10;
   function fail(msg) { URL.revokeObjectURL(url); done(); toast(msg); }
-  vid.addEventListener("error", function () { fail("その動画は読めなかった…"); }, { once: true });
+  /* 端末の中で絵が取れない動画は、生のまま送ってモコ側で変換する */
+  function gymUploadRaw() {
+    URL.revokeObjectURL(url);
+    if (file.size > 50 * 1024 * 1024) { done(); toast("この動画は大きすぎるから、モコに直接送ってね"); return; }
+    busy("モコに おくってるよ…");
+    var ext = (file.name.split(".").pop() || "mov").toLowerCase().replace(/[^a-z0-9]/g, "") || "mov";
+    var path = "gymraw/" + state.me + "/" + Date.now() + "." + ext;
+    uploadMedia(path, file, file.type || "video/quicktime").then(function () {
+      done(); toast("モコが変換中だよ。少し待つと積み上がるよ");
+    }).catch(function () { done(); toast("送れなかった…もう一度ためしてね"); });
+  }
+  vid.addEventListener("error", function () { gymUploadRaw(); }, { once: true });
   vid.addEventListener("loadedmetadata", function () {
     var dur = vid.duration, vw = vid.videoWidth, vh = vid.videoHeight;
-    if (!isFinite(dur) || dur <= 0 || !vw || !vh) { fail("その動画は読めなかった…"); return; }
+    if (!isFinite(dur) || dur <= 0 || !vw || !vh) { gymUploadRaw(); return; }
     var fw = 72, fh = Math.round(fw * vh / vw);
     if (fh > 96) { fh = 96; fw = Math.round(fh * vw / vh); }
     if (fh < 24) { fh = 24; fw = Math.round(fh * vw / vh); }
@@ -1882,9 +1893,9 @@ function gymConvertAndUpload(file) {
     function finish() {
       clearTimeout(seekTimer); clearInterval(playTimer);
       URL.revokeObjectURL(url);
-      /* 全部のフレームが空なら記録せずに止める（真っ黒のまま積み上げない） */
+      /* 全部のフレームが空なら、生動画をモコ側の変換に回す（真っ黒のまま積み上げない） */
       if (frameBlank(sx.getImageData(0, 0, sheet.width, sheet.height))) {
-        done(); toast("動画の絵が取れなかった…別の動画でためしてね"); return;
+        gymUploadRaw(); return;
       }
       sheet.toBlob(function (blob) {
         if (!blob) { done(); toast("作れなかった…もう一度ためしてね"); return; }
