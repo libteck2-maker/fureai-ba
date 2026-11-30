@@ -1792,10 +1792,22 @@ function gymConvertAndUpload(file) {
     var sx = sheet.getContext("2d");
     var i = 0, advancing = false, seekTimer = null, mode = "seek", playTimer = null, playStart = 0;
     busy("ドット絵に してるよ…");
+    /* 絵が乗っていない判定：全サンプル透明、または全部ほぼ真っ黒（不透明な黒で返る機種対策） */
     function frameBlank(img) {
-      var d = img.data;
-      for (var p = 3; p < d.length; p += 16) { if (d[p] > 0) return false; }
-      return true;
+      var d = img.data, anyAlpha = false, anyLight = false;
+      for (var p = 0; p < d.length; p += 16) {
+        if (d[p + 3] > 0) anyAlpha = true;
+        if (d[p] > 12 || d[p + 1] > 12 || d[p + 2] > 12) anyLight = true;
+        if (anyAlpha && anyLight) return false;
+      }
+      return !(anyAlpha && anyLight);
+    }
+    /* フレームが実際に画面へ出たタイミングを待つ（iOSは seeked 直後だと絵がまだ無いことがある） */
+    function afterFrame(cb) {
+      var called = false;
+      function go() { if (!called) { called = true; cb(); } }
+      if (vid.requestVideoFrameCallback) { try { vid.requestVideoFrameCallback(function () { go(); }); } catch (e) {} setTimeout(go, 700); }
+      else setTimeout(go, 60);
     }
     function grabFrame() {
       try { cx.drawImage(vid, 0, 0, fw, fh); } catch (e) {}
@@ -1811,11 +1823,17 @@ function gymConvertAndUpload(file) {
       sx.drawImage(cell, i * fw, 0);
       return true;
     }
+    var drawRetries = 0;
     function drawAndNext() {
       var ok = grabFrame();
-      /* 機種・形式によってはシークしても絵がデコードされず真っ透明になる。
-         最初のフレームが空なら、再生しながら拾う方式に切り替える */
-      if (!ok && i === 0 && mode === "seek") { startPlayback(); return; }
+      if (!ok && mode === "seek") {
+        /* 絵がまだ出ていないだけのことがあるので、少し待って同じフレームを描き直す */
+        if (drawRetries < 3) { drawRetries++; setTimeout(function () { if (mode === "seek") afterFrame(drawAndNext); }, 300); return; }
+        /* 機種・形式によってはシークしても絵がデコードされない。
+           最初のフレームがどうしても空なら、再生しながら拾う方式に切り替える */
+        if (i === 0) { startPlayback(); return; }
+      }
+      drawRetries = 0;
       i++;
       if (i < FRAMES) seekTo(); else finish();
     }
@@ -1824,13 +1842,13 @@ function gymConvertAndUpload(file) {
       advancing = false;
       try { vid.currentTime = Math.min(dur - 0.05, dur * (i + 0.5) / FRAMES); } catch (e) {}
       clearTimeout(seekTimer);
-      seekTimer = setTimeout(function () { if (!advancing && mode === "seek") { advancing = true; drawAndNext(); } }, 2500);
+      seekTimer = setTimeout(function () { if (!advancing && mode === "seek") { advancing = true; afterFrame(drawAndNext); } }, 2500);
     }
     vid.addEventListener("seeked", function () {
       if (mode !== "seek" || advancing) return;
       advancing = true;
       clearTimeout(seekTimer);
-      drawAndNext();
+      afterFrame(drawAndNext);
     });
     /* 再生しながらフレームを拾う方式。再生中は必ずデコードされるので絵が乗る */
     function startPlayback() {
@@ -1849,6 +1867,7 @@ function gymConvertAndUpload(file) {
         if (vid.currentTime >= target || vid.ended) {
           grabFrame();
           i++;
+          busy("ドット絵に してるよ… " + Math.min(i, FRAMES) + "/" + FRAMES);
           if (i >= FRAMES || vid.ended) { stopPlay(); return; }
         }
         if (Date.now() - playStart > Math.min(90000, dur * 1000 / 3 + 30000)) stopPlay();
