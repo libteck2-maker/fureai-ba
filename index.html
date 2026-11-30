@@ -135,6 +135,19 @@
   .notice-body { font-size: 14px; line-height: 1.5; }
   .photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .gymcounts { display: flex; gap: 8px; margin-bottom: 10px; }
+  .gymcount { flex: 1; background: #fff6dc; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); padding: 8px; text-align: center; }
+  .gymcount .who { font-size: 13px; }
+  .gymcount .num { font-size: 26px; font-weight: bold; }
+  .gymadd { width: 100%; padding: 14px; font-size: 17px; margin-bottom: 12px; }
+  .gymwall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gymcell { border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); background: #10231a; position: relative; overflow: hidden; }
+  .gymcell.shun { border-color: #2563eb; }
+  .gymcell.ari { border-color: #e5638c; }
+  .gymcell .dotwrap { width: 100%; overflow: hidden; }
+  .gymcell .dotwrap img { height: 100%; max-width: none; display: block; image-rendering: pixelated; width: calc(var(--fr) * 100%); animation: dotmove calc(var(--fr) * 0.12s) steps(var(--fr)) infinite; }
+  .gymcell .gday { position: absolute; left: 0; bottom: 0; background: rgba(16,35,26,.75); color: #fff6dc; font-size: 10px; padding: 1px 4px; }
+  @keyframes dotmove { from { transform: translateX(0); } to { transform: translateX(calc(-100% * (var(--fr) - 1) / var(--fr))); } }
   .badgegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .badgeitem { text-align: center; padding: 12px 4px 10px; background: linear-gradient(#fffdf4, #fdf3d3); border: 3px solid #d8c491; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.1); position: relative; }
   .badgeitem .bic { width: 64px; height: 68px; margin: 0 auto 4px; display: flex; align-items: flex-start; justify-content: center; filter: drop-shadow(0 3px 2px rgba(90,60,10,.35)); }
@@ -257,6 +270,7 @@
     <button data-go="diary">にっき</button>
     <button data-go="badges">バッジ</button>
     <button data-go="game">ゲームコーナー</button>
+    <button data-go="gym">ジム</button>
     <button data-go="photos">しゃしん</button>
     <button data-go="notices">おしらせ</button>
     <button data-go="settings">せってい</button>
@@ -334,6 +348,16 @@
   <div class="body-pad">
     <iframe id="gachaframe" src="https://libteck2-maker.github.io/futari-gacha/" title="ガチャ"></iframe>
   </div>
+</div>
+
+<!-- ジム -->
+<div class="screen" id="gym">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">ジム</span>
+  </div>
+  <div class="body-pad" id="gym-body"></div>
+  <input type="file" id="gym-file" accept="video/*" style="display:none">
 </div>
 
 <!-- やりたいこと広場 -->
@@ -599,6 +623,9 @@ function refreshMediaUrls() {
   (state.data.messages || []).forEach(function (m) {
     if (m.media_path && paths.indexOf(m.media_path) < 0) paths.push(m.media_path);
   });
+  ((state.data && state.data.workouts) || []).forEach(function (w) {
+    if (w.media_path && paths.indexOf(w.media_path) < 0) paths.push(w.media_path);
+  });
   if (!paths.length) return Promise.resolve();
   function attempt() {
     return fetch(SUPABASE_URL + "/storage/v1/object/sign/fa-media", {
@@ -677,7 +704,7 @@ function marksOn(day) {
 }
 
 /* ===== 画面遷移 ===== */
-var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "plaza", "room", "settings", "notices"];
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices"];
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
@@ -691,10 +718,11 @@ function show(name) {
     setTimeout(toBottom, 350);
   }
   if (name === "plaza") renderPlaza();
+  if (name === "gym") { ensureGymUrls(); renderGym(); }
 }
 function renderAll() {
   if (!state.data) return;
-  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderSettings(); renderNotices();
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices();
 }
 
 /* ===== ドット絵キャラ ===== */
@@ -1579,6 +1607,105 @@ function renderGame() {
   /* ゲームコーナーはガチャ本来の画面（iframe）のみ。やりたいこと表示は撤去済み */
 }
 
+/* ===== ジム（トレーニングの積み上げ） =====
+   動画は保存しない。数コマを抜いて色を減らし、ドット絵アニメ（横一列のシート）にして残す。
+   記録は「誰が・いつ」だけ。種目や回数は持たない（動きそのものが見れば分かる）。 */
+function ensureGymUrls() {
+  if (!state.data) return;
+  var missing = ((state.data.workouts) || []).some(function (w) {
+    return w.media_path && !state.mediaUrls[w.media_path];
+  });
+  if (!missing) return;
+  refreshMediaUrls().then(function () { if (state.screen === "gym") renderGym(); });
+}
+
+function renderGym() {
+  var body = $("gym-body");
+  if (!body) return;
+  var ws = (state.data && state.data.workouts) || [];
+  var nShun = 0, nAri = 0;
+  ws.forEach(function (w) { if (w.who === "shun") nShun++; else if (w.who === "ari") nAri++; });
+  var html = "<div class='gymcounts'>"
+    + "<div class='gymcount'><div class='who'>" + esc(NAMES.shun) + "</div><div class='num'>" + nShun + "</div></div>"
+    + "<div class='gymcount'><div class='who'>" + esc(NAMES.ari) + "</div><div class='num'>" + nAri + "</div></div>"
+    + "</div>";
+  html += "<button class='gymadd' id='gym-add'>＋ どうがを のせる</button>";
+  if (!ws.length) {
+    html += "<div class='empty'>まだ何も積み上がってないよ。最初の動画をのせてみてね</div>";
+  } else {
+    html += "<div class='gymwall'>";
+    ws.forEach(function (w) {
+      var u = state.mediaUrls[w.media_path];
+      html += "<div class='gymcell " + w.who + "'><div class='dotwrap' style='aspect-ratio:" + w.fw + "/" + w.fh + "'>";
+      if (u) html += "<img src='" + esc(u) + "' alt='トレーニング' style='--fr:" + w.frames + "'>";
+      html += "</div><span class='gday'>" + esc(w.day.slice(5).replace("-", "/")) + "</span></div>";
+    });
+    html += "</div>";
+  }
+  body.innerHTML = html;
+  var add = $("gym-add");
+  if (add) add.addEventListener("click", function () { $("gym-file").click(); });
+}
+
+function gymConvertAndUpload(file) {
+  if (!file) return;
+  var add = $("gym-add");
+  var orig = add ? add.textContent : "";
+  function busy(t) { if (add) { add.disabled = true; add.textContent = t; } }
+  function done() { if (add) { add.disabled = false; add.textContent = orig; } }
+  busy("どうがを よんでるよ…");
+  var url = URL.createObjectURL(file);
+  var vid = document.createElement("video");
+  vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.src = url;
+  var FRAMES = 10;
+  function fail(msg) { URL.revokeObjectURL(url); done(); toast(msg); }
+  vid.addEventListener("error", function () { fail("その動画は読めなかった…"); }, { once: true });
+  vid.addEventListener("loadedmetadata", function () {
+    var dur = vid.duration, vw = vid.videoWidth, vh = vid.videoHeight;
+    if (!isFinite(dur) || dur <= 0 || !vw || !vh) { fail("その動画は読めなかった…"); return; }
+    var fw = 72, fh = Math.round(fw * vh / vw);
+    if (fh > 96) { fh = 96; fw = Math.round(fh * vw / vh); }
+    if (fh < 24) { fh = 24; fw = Math.round(fh * vw / vh); }
+    var cell = document.createElement("canvas"); cell.width = fw; cell.height = fh;
+    var cx = cell.getContext("2d");
+    var sheet = document.createElement("canvas"); sheet.width = fw * FRAMES; sheet.height = fh;
+    var sx = sheet.getContext("2d");
+    var i = 0;
+    busy("ドット絵に してるよ…");
+    vid.addEventListener("seeked", function () {
+      cx.drawImage(vid, 0, 0, fw, fh);
+      var img = cx.getImageData(0, 0, fw, fh), d = img.data;
+      for (var p = 0; p < d.length; p += 4) {
+        d[p] = Math.round(d[p] / 51) * 51;
+        d[p + 1] = Math.round(d[p + 1] / 51) * 51;
+        d[p + 2] = Math.round(d[p + 2] / 51) * 51;
+      }
+      cx.putImageData(img, 0, 0);
+      sx.drawImage(cell, i * fw, 0);
+      i++;
+      if (i < FRAMES) vid.currentTime = Math.min(dur - 0.05, dur * (i + 0.5) / FRAMES);
+      else finish();
+    });
+    function finish() {
+      URL.revokeObjectURL(url);
+      sheet.toBlob(function (blob) {
+        if (!blob) { done(); toast("作れなかった…もう一度ためしてね"); return; }
+        busy("ジムに のせてるよ…");
+        var path = "workouts/" + state.me + "/" + Date.now() + ".png";
+        uploadMedia(path, blob, "image/png").then(function () {
+          return rpc("fa_workout_add", { p_who: state.me, p_media_path: path, p_frames: FRAMES, p_fw: fw, p_fh: fh });
+        }).then(function () {
+          done(); toast("積み上がったよ！");
+          return loadAll();
+        }).then(function () { renderGym(); }).catch(function () {
+          done(); toast("のせられなかった…もう一度ためしてね");
+        });
+      }, "image/png");
+    }
+    vid.currentTime = Math.min(dur - 0.05, dur * 0.5 / FRAMES);
+  }, { once: true });
+}
+
 /* ===== 部屋（他のアプリへの入口） ===== */
 function openRoom(title, url) {
   $("room-ttl").textContent = title;
@@ -1624,6 +1751,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-30", text: "ジムができたよ！トレーニングの動画をのせると、ドット絵アニメになって壁に積み上がっていくよ。動画そのものは残らない仕組みだから、容量も軽いよ" },
   { date: "2026-11-28", text: "せかいの たてものの 表札（名前の札）を 外したよ。絵だけに なって スッキリしたよ" },
   { date: "2026-11-28", text: "せかいの 道を かき直したよ！えいがかんと スーパーの 下の 道が ちゃんと つながって、道の 色も そろえたよ" },
   { date: "2026-11-28", text: "せかいが ひろくなったよ！りんごの木が 見えるように ゲーセンを よせて、たてものに 続く 道を かいたよ。南にも 道が のびて、ゆうびんきょくと えんぴつのいえが 引っこしたよ" },
@@ -1764,6 +1892,7 @@ $("btn-vid").addEventListener("click", function () { $("in-vid").click(); });
 $("in-cam").addEventListener("change", function () { uploadAndSend($("in-cam").files[0], "photo"); $("in-cam").value = ""; });
 $("in-alb").addEventListener("change", function () { uploadAndSend($("in-alb").files[0], "photo"); $("in-alb").value = ""; });
 $("in-vid").addEventListener("change", function () { uploadAndSend($("in-vid").files[0], "video"); $("in-vid").value = ""; });
+$("gym-file").addEventListener("change", function () { gymConvertAndUpload($("gym-file").files[0]); $("gym-file").value = ""; });
 $("popup").addEventListener("click", function (e) { if (e.target === $("popup")) $("popup").classList.remove("on"); });
 document.querySelectorAll("[data-setwho]").forEach(function (b) {
   b.addEventListener("click", function () {
