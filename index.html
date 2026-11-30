@@ -1783,11 +1783,18 @@ function gymConvertAndUpload(file) {
     var cx = cell.getContext("2d");
     var sheet = document.createElement("canvas"); sheet.width = fw * FRAMES; sheet.height = fh;
     var sx = sheet.getContext("2d");
-    var i = 0, advancing = false, seekTimer = null;
+    var i = 0, advancing = false, seekTimer = null, mode = "seek", playTimer = null, playStart = 0;
     busy("ドット絵に してるよ…");
-    function drawAndNext() {
+    function frameBlank(img) {
+      var d = img.data;
+      for (var p = 3; p < d.length; p += 16) { if (d[p] > 0) return false; }
+      return true;
+    }
+    function grabFrame() {
       try { cx.drawImage(vid, 0, 0, fw, fh); } catch (e) {}
-      var img = cx.getImageData(0, 0, fw, fh), d = img.data;
+      var img = cx.getImageData(0, 0, fw, fh);
+      if (frameBlank(img)) return false;
+      var d = img.data;
       for (var p = 0; p < d.length; p += 4) {
         d[p] = Math.round(d[p] / 51) * 51;
         d[p + 1] = Math.round(d[p + 1] / 51) * 51;
@@ -1795,6 +1802,13 @@ function gymConvertAndUpload(file) {
       }
       cx.putImageData(img, 0, 0);
       sx.drawImage(cell, i * fw, 0);
+      return true;
+    }
+    function drawAndNext() {
+      var ok = grabFrame();
+      /* 機種・形式によってはシークしても絵がデコードされず真っ透明になる。
+         最初のフレームが空なら、再生しながら拾う方式に切り替える */
+      if (!ok && i === 0 && mode === "seek") { startPlayback(); return; }
       i++;
       if (i < FRAMES) seekTo(); else finish();
     }
@@ -1803,16 +1817,49 @@ function gymConvertAndUpload(file) {
       advancing = false;
       try { vid.currentTime = Math.min(dur - 0.05, dur * (i + 0.5) / FRAMES); } catch (e) {}
       clearTimeout(seekTimer);
-      seekTimer = setTimeout(function () { if (!advancing) { advancing = true; drawAndNext(); } }, 2500);
+      seekTimer = setTimeout(function () { if (!advancing && mode === "seek") { advancing = true; drawAndNext(); } }, 2500);
     }
     vid.addEventListener("seeked", function () {
-      if (advancing) return;
+      if (mode !== "seek" || advancing) return;
       advancing = true;
       clearTimeout(seekTimer);
       drawAndNext();
     });
+    /* 再生しながらフレームを拾う方式。再生中は必ずデコードされるので絵が乗る */
+    function startPlayback() {
+      mode = "play";
+      clearTimeout(seekTimer);
+      i = 0;
+      sx.clearRect(0, 0, sheet.width, sheet.height);
+      playStart = Date.now();
+      try { vid.currentTime = 0; } catch (e) {}
+      vid.playbackRate = 3;
+      var p = vid.play();
+      if (p && p.catch) p.catch(function () {});
+      playTimer = setInterval(function () {
+        if (mode !== "play") { clearInterval(playTimer); return; }
+        var target = dur * (i + 0.5) / FRAMES;
+        if (vid.currentTime >= target || vid.ended) {
+          grabFrame();
+          i++;
+          if (i >= FRAMES || vid.ended) { stopPlay(); return; }
+        }
+        if (Date.now() - playStart > Math.min(90000, dur * 1000 / 3 + 30000)) stopPlay();
+      }, 120);
+    }
+    function stopPlay() {
+      clearInterval(playTimer);
+      try { vid.pause(); } catch (e) {}
+      if (mode === "play") { mode = "fin"; finish(); }
+    }
+    vid.addEventListener("ended", function () { if (mode === "play") stopPlay(); });
     function finish() {
+      clearTimeout(seekTimer); clearInterval(playTimer);
       URL.revokeObjectURL(url);
+      /* 全部のフレームが空なら記録せずに止める（真っ黒のまま積み上げない） */
+      if (frameBlank(sx.getImageData(0, 0, sheet.width, sheet.height))) {
+        done(); toast("動画の絵が取れなかった…別の動画でためしてね"); return;
+      }
       sheet.toBlob(function (blob) {
         if (!blob) { done(); toast("作れなかった…もう一度ためしてね"); return; }
         busy("ジムに のせてるよ…");
@@ -1876,6 +1923,7 @@ function renderPlaza() {
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
 var NOTICES = [
+  { date: "2026-11-30", text: "ジムで動画が真っ黒になっちゃうのを直したよ。絵が取れない動画は、記録せずに止まるようになったよ" },
   { date: "2026-11-30", text: "写真と動画にコメントが付けられるようになったよ。下の「コメント」ボタンから、言葉でもスタンプでもどうぞ" },
   { date: "2026-11-30", text: "ジムまでの道と、ジムのたてものの絵を直したよ" },
   { date: "2026-11-30", text: "ジムの積み上げがタワーになったよ。ありさの11月分（11/2から毎日）も積み上げたよ。ジムまでの道もつながったよ" },
