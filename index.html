@@ -102,6 +102,36 @@
   .msg.you { align-self: flex-start; background: #fffdf4; border: 3px solid #20303c; }
   .msg .who { display: block; font-size: 10px; color: #6b7a6d; margin-bottom: 2px; }
   .msg .tm { display: block; font-size: 10px; color: #8a978c; text-align: right; margin-top: 3px; }
+  /* ===== 6か月の家（ラリー） ===== */
+  .rally-movie { position: relative; border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 12px; }
+  .rally-movie video { width: 100%; display: block; aspect-ratio: 16 / 9; background: #000; }
+  .rally-src { position: absolute; right: 8px; bottom: 8px; background: rgba(16,35,26,.75); color: #fff6dc; font-size: 11px; padding: 5px 9px; border-radius: 999px; text-decoration: none; }
+  .rally-card { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 12px; margin-bottom: 12px; box-shadow: 0 3px 0 rgba(46,36,24,.25); }
+  .rally-card h3 { margin: 0 0 8px; font-size: 15px; }
+  .rt-btns { display: flex; gap: 8px; }
+  .rt-btns button { flex: 1; padding: 12px 0; font-size: 16px; font-weight: 800; border-radius: 12px; border: 2px solid var(--ink); background: #fff6dc; cursor: pointer; font-family: inherit; }
+  .rt-count { font-size: 34px; font-weight: 900; text-align: center; letter-spacing: 2px; padding: 6px 0 10px; }
+  .rt-ended { text-align: center; font-weight: 900; font-size: 16px; padding: 8px 0 10px; }
+  .rt-cancel { width: 100%; padding: 9px 0; border-radius: 10px; border: 2px solid var(--ink); background: #fff; cursor: pointer; font-weight: 700; font-family: inherit; }
+  #rally-in { width: 100%; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 10px; padding: 10px; font-size: 15px; font-family: inherit; background: #fff; min-height: 56px; resize: vertical; }
+  .rally-min { font-size: 12px; font-weight: 800; color: #b3543f; margin: 6px 0; }
+  #rally-save { width: 100%; margin-top: 8px; padding: 12px 0; font-size: 16px; font-weight: 900; border-radius: 12px; border: 2px solid var(--ink); background: var(--accent); color: #fff; cursor: pointer; font-family: inherit; }
+  .rally-sheets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .rallysheet { background: #10231a; border: 2px solid var(--ink); border-radius: 14px; padding: 10px; }
+  .rallysheet .rs-head { color: #fff6dc; font-weight: 900; font-size: 13px; margin-bottom: 8px; }
+  .rallysheet .rs-head .rs-count { color: #5ce1a6; }
+  .rs-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; }
+  .rs-cell { aspect-ratio: 1; border-radius: 2px; background: rgba(255,246,220,.14); }
+  .rs-cell.filled { background: #5ce1a6; }
+  .rs-cell.today { outline: 2px solid #ffd23f; }
+  .rs-cell.future { opacity: .35; }
+  .rally-hist .rh-row { display: flex; gap: 8px; align-items: baseline; padding: 7px 2px; border-bottom: 1px dashed rgba(46,36,24,.25); font-size: 14px; }
+  .rh-day { font-weight: 900; white-space: nowrap; }
+  .rh-who { font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 999px; border: 1.5px solid var(--ink); white-space: nowrap; }
+  .rh-who.shun { background: #cfe4ff; }
+  .rh-who.ari { background: #ffd9e8; }
+  .rh-min { font-size: 11px; font-weight: 800; color: #b3543f; white-space: nowrap; }
+  .rh-body { flex: 1; word-break: break-word; }
   /* ===== コメント（写真・動画にぶら下げる） ===== */
   .cmtbar { display: flex; justify-content: flex-end; margin-top: 6px; }
   .cmtbtn { font-family: inherit; background: #fffdf4; border: 2px solid #20303c; color: #20303c; border-radius: 999px; font-size: 11px; padding: 3px 11px; box-shadow: 0 2px 0 rgba(0,0,0,.15); cursor: pointer; }
@@ -297,6 +327,7 @@
     <button data-go="badges">バッジ</button>
     <button data-go="game">ゲームコーナー</button>
     <button data-go="gym">ジム</button>
+    <button data-go="rally">6か月の家</button>
     <button data-go="photos">しゃしん</button>
     <button data-go="notices">おしらせ</button>
     <button data-go="settings">せってい</button>
@@ -384,6 +415,21 @@
   </div>
   <div class="body-pad" id="gym-body"></div>
   <input type="file" id="gym-file" accept="video/*" style="display:none">
+</div>
+
+<!-- 6か月の家 -->
+<div class="screen" id="rally">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">6か月の家</span>
+  </div>
+  <div class="body-pad">
+    <div class="rally-movie">
+      <video id="rally-video" playsinline muted loop controls preload="metadata"></video>
+      <a class="rally-src" href="https://www.instagram.com/reel/DgUdXfhmezd/" target="_blank" rel="noopener">Instagramで見る</a>
+    </div>
+    <div id="rally-body"></div>
+  </div>
 </div>
 
 <!-- やりたいこと広場 -->
@@ -667,6 +713,7 @@ function refreshMediaUrls() {
   ((state.data && state.data.workouts) || []).forEach(function (w) {
     if (w.media_path && paths.indexOf(w.media_path) < 0) paths.push(w.media_path);
   });
+  paths.push("rally/movie.mp4");
   if (!paths.length) return Promise.resolve();
   function attempt() {
     return fetch(SUPABASE_URL + "/storage/v1/object/sign/fa-media", {
@@ -745,7 +792,7 @@ function marksOn(day) {
 }
 
 /* ===== 画面遷移 ===== */
-var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt"];
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally"];
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
@@ -760,10 +807,11 @@ function show(name) {
   }
   if (name === "plaza") renderPlaza();
   if (name === "gym") { ensureGymUrls(); renderGym(); }
+  if (name === "rally") { ensureRallyVideo(); renderRally(); }
 }
 function renderAll() {
   if (!state.data) return;
-  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices();
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally();
   if (state.screen === "cmt" && state.cmtTarget) renderCmtScreen();
 }
 
@@ -1959,7 +2007,140 @@ function renderPlaza() {
 
 /* ===== 設定 ===== */
 /* ===== おしらせ（更新履歴） ===== */
+/* ===== 6か月の家（スタンプラリー＋タイマー） ===== */
+var RALLY_START = "2026-12-01";
+var RALLY_DAYS = 182; /* 12/1〜5/31 */
+var rallyMinutes = 0;      /* 終わったタイマーの分数（次の記録に付く） */
+var rallyEndedId = null;   /* 終了扱いにしたタイマーのID */
+function rallyDateAt(i) {
+  return new Date(Date.parse(RALLY_START + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10);
+}
+function rallyMyTimer() {
+  return ((state.data && state.data.timers) || []).filter(function (t) { return t.who === state.me; })[0] || null;
+}
+function ensureRallyVideo() {
+  var v = $("rally-video");
+  if (!v) return;
+  var url = state.mediaUrls["rally/movie.mp4"];
+  if (url && v.getAttribute("src") !== url) {
+    v.src = url;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+}
+function rallySheetHtml(who, filled, today) {
+  var cells = "";
+  for (var i = 0; i < RALLY_DAYS; i++) {
+    var d = rallyDateAt(i);
+    var cls = "rs-cell";
+    if (filled[d]) cls += " filled";
+    if (d === today) cls += " today";
+    if (d > today) cls += " future";
+    cells += '<div class="' + cls + '"></div>';
+  }
+  var count = Object.keys(filled).length;
+  return '<div class="rallysheet"><div class="rs-head">' + NAMES[who] + ' <span class="rs-count">' + count + "日</span> / " + RALLY_DAYS + '日</div><div class="rs-grid">' + cells + "</div></div>";
+}
+function renderRally() {
+  var body = $("rally-body");
+  if (!body || !state.data) return;
+  var keepText = "";
+  var old = $("rally-in");
+  if (old) keepText = old.value;
+  var entries = state.data.rally || [];
+  var today = state.data.today || "";
+  var filledBy = { shun: {}, ari: {} };
+  entries.forEach(function (e) {
+    if (e.day >= RALLY_START && filledBy[e.who]) filledBy[e.who][e.day] = true;
+  });
+  /* タイマー */
+  var t = rallyMyTimer();
+  var now = Date.now();
+  var timerHtml = "";
+  if (t && t.ends_ms > now) {
+    var remain = Math.max(0, Math.ceil((t.ends_ms - now) / 1000));
+    var mm = Math.floor(remain / 60), ss = remain % 60;
+    timerHtml = '<div class="rt-count" id="rally-count">' + mm + ":" + (ss < 10 ? "0" : "") + ss + "</div>" +
+      '<button class="rt-cancel" id="rally-cancel">やめる</button>';
+  } else if (t && t.ends_ms <= now) {
+    if (rallyEndedId !== t.id) { rallyEndedId = t.id; rallyMinutes = t.minutes; }
+    timerHtml = '<div class="rt-ended">⏰ ' + t.minutes + '分、終わったよ！おつかれさま</div>';
+  } else {
+    timerHtml = '<div class="rt-btns">' +
+      '<button data-rt="10">10分</button><button data-rt="30">30分</button><button data-rt="60">1時間</button></div>';
+  }
+  /* 記録 */
+  var minHtml = rallyMinutes > 0 ? '<div class="rally-min">⏱ ' + rallyMinutes + "分のタイマーでやったことにして記録するよ</div>" : "";
+  var logHtml = '<div class="rally-card"><h3>やったことを記録</h3>' + minHtml +
+    '<textarea id="rally-in" placeholder="なにをやった？"></textarea>' +
+    '<button id="rally-save">記録してスタンプ</button></div>';
+  /* 履歴（新しい順） */
+  var hist = entries.slice().reverse().map(function (e) {
+    var md = e.day.slice(5).replace("-", "/");
+    return '<div class="rh-row"><span class="rh-day">' + md + '</span>' +
+      '<span class="rh-who ' + e.who + '">' + NAMES[e.who] + "</span>" +
+      (e.minutes > 0 ? '<span class="rh-min">⏱' + e.minutes + "分</span>" : "") +
+      '<span class="rh-body">' + esc(e.body) + "</span></div>";
+  }).join("");
+  body.innerHTML =
+    '<div class="rally-card"><h3>タイマー</h3>' + timerHtml + "</div>" +
+    logHtml +
+    '<div class="rally-sheets">' + rallySheetHtml("shun", filledBy.shun, today) + rallySheetHtml("ari", filledBy.ari, today) + "</div>" +
+    '<div class="rally-card rally-hist"><h3>やってきたこと</h3>' + (hist || '<div class="empty">まだ記録がないよ</div>') + "</div>";
+  var ta = $("rally-in");
+  if (ta && keepText) ta.value = keepText;
+  body.querySelectorAll("[data-rt]").forEach(function (b) {
+    b.addEventListener("click", function () { rallyStartTimer(parseInt(b.getAttribute("data-rt"), 10)); });
+  });
+  var cancel = $("rally-cancel");
+  if (cancel) cancel.addEventListener("click", rallyCancelTimer);
+  var save = $("rally-save");
+  if (save) save.addEventListener("click", rallySaveLog);
+}
+function rallyStartTimer(min) {
+  rpc("fa_timer_start", { p_secret: state.secret, p_who: state.me, p_minutes: min })
+    .then(function () { return loadAll(); })
+    .then(function () { toast(min + "分タイマー、スタート！"); })
+    .catch(function () { toast("タイマーを始められなかった…"); });
+}
+function rallyCancelTimer() {
+  rpc("fa_timer_cancel", { p_secret: state.secret, p_who: state.me })
+    .then(function () { return loadAll(); })
+    .catch(function () {});
+}
+function rallySaveLog() {
+  var ta = $("rally-in");
+  var v = ta ? ta.value.trim() : "";
+  if (!v) { toast("やったことを書いてね"); return; }
+  var min = rallyMinutes;
+  rpc("fa_rally_add", { p_secret: state.secret, p_who: state.me, p_body: v, p_minutes: min })
+    .then(function () {
+      rallyMinutes = 0; rallyEndedId = null;
+      toast("スタンプ押したよ！");
+      return loadAll();
+    })
+    .catch(function () { toast("記録できなかった…もう一度ためしてね"); });
+}
+/* 1秒ごと：ラリー画面でタイマー表示を進める */
+setInterval(function () {
+  if (state.screen !== "rally" || !state.data) return;
+  var t = rallyMyTimer();
+  if (!t) return;
+  var el = $("rally-count");
+  if (t.ends_ms > Date.now()) {
+    if (el) {
+      var remain = Math.max(0, Math.ceil((t.ends_ms - Date.now()) / 1000));
+      var mm = Math.floor(remain / 60), ss = remain % 60;
+      el.textContent = mm + ":" + (ss < 10 ? "0" : "") + ss;
+    }
+  } else if (el) {
+    renderRally();
+  }
+}, 1000);
+
 var NOTICES = [
+  { date: "2026-12-01", text: "新しいお家「6か月の家」ができたよ！毎日なにかやったらスタンプがたまるよ。タイマー（10分・30分・1時間）が終わると通知が届くよ。入口の動画は音が出るから気をつけてね" },
+  { date: "2026-12-01", text: "ジムで動画の絵が取れない時は、動画そのものを送るようになったよ。モコが変換して積んでおくから、少し待ってね。あと、トークの上のバーと入力欄がスクロールで流れなくなったよ" },
   { date: "2026-11-30", text: "コメントが専用画面になったよ。送っても画面はそのままだから、続けて書けるよ。あと、アプリに戻ると新しいメッセージが自動で反映されるようになったよ" },
   { date: "2026-11-30", text: "ジムで動画が真っ黒になっちゃうのを直したよ。絵が取れない動画は、記録せずに止まるようになったよ" },
   { date: "2026-11-30", text: "写真と動画にコメントが付けられるようになったよ。下の「コメント」ボタンから、言葉でもスタンプでもどうぞ" },
