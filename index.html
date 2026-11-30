@@ -1675,10 +1675,10 @@ function gymConvertAndUpload(file) {
     var cx = cell.getContext("2d");
     var sheet = document.createElement("canvas"); sheet.width = fw * FRAMES; sheet.height = fh;
     var sx = sheet.getContext("2d");
-    var i = 0;
+    var i = 0, advancing = false, seekTimer = null;
     busy("ドット絵に してるよ…");
-    vid.addEventListener("seeked", function () {
-      cx.drawImage(vid, 0, 0, fw, fh);
+    function drawAndNext() {
+      try { cx.drawImage(vid, 0, 0, fw, fh); } catch (e) {}
       var img = cx.getImageData(0, 0, fw, fh), d = img.data;
       for (var p = 0; p < d.length; p += 4) {
         d[p] = Math.round(d[p] / 51) * 51;
@@ -1688,8 +1688,20 @@ function gymConvertAndUpload(file) {
       cx.putImageData(img, 0, 0);
       sx.drawImage(cell, i * fw, 0);
       i++;
-      if (i < FRAMES) vid.currentTime = Math.min(dur - 0.05, dur * (i + 0.5) / FRAMES);
-      else finish();
+      if (i < FRAMES) seekTo(); else finish();
+    }
+    /* iOS Safari はシーク完了が返らないことがあるため、2.5秒で見切って今のフレームで進む */
+    function seekTo() {
+      advancing = false;
+      try { vid.currentTime = Math.min(dur - 0.05, dur * (i + 0.5) / FRAMES); } catch (e) {}
+      clearTimeout(seekTimer);
+      seekTimer = setTimeout(function () { if (!advancing) { advancing = true; drawAndNext(); } }, 2500);
+    }
+    vid.addEventListener("seeked", function () {
+      if (advancing) return;
+      advancing = true;
+      clearTimeout(seekTimer);
+      drawAndNext();
     });
     function finish() {
       URL.revokeObjectURL(url);
@@ -1707,7 +1719,7 @@ function gymConvertAndUpload(file) {
         });
       }, "image/png");
     }
-    vid.currentTime = Math.min(dur - 0.05, dur * 0.5 / FRAMES);
+    seekTo();
   }, { once: true });
 }
 
