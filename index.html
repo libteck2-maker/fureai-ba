@@ -39,7 +39,7 @@
   .err { color: #c0392b; font-size: 13px; min-height: 18px; margin-top: 8px; }
 
   /* ===== 共通ヘッダ（濃緑の帯） ===== */
-  .topbar { background: linear-gradient(#0e7a3d, #0a6531); color: #fff6c9; padding: 9px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 30; border-bottom: 4px solid #063f1e; box-shadow: 0 2px 0 #ffe98a; }
+  .topbar { background: linear-gradient(#0e7a3d, #0a6531); color: #fff6c9; padding: calc(9px + env(safe-area-inset-top)) 12px 9px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 30; border-bottom: 4px solid #063f1e; box-shadow: 0 2px 0 #ffe98a; }
   .topbar .ttl { font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar button { background: #fffdf4; color: #0a6531; border: 2px solid #063f1e; border-radius: 4px; padding: 6px 11px; font-size: 13px; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
   .topbar button:active { transform: translateY(2px); box-shadow: none; }
@@ -2078,6 +2078,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-01", text: "上の「もどる」ボタンが押しにくかったのを直したよ" },
   { date: "2026-12-01", text: "ジムの動画にもコメントが付けられるようになったよ。タワーのブロックをタップしてみてね" },
   { date: "2026-12-01", text: "ジムの動画の送り方が新しくなったよ。大きな動画もそのまま送れるよ。変換はモコがやるから、送ったら少し待ってね" },
   { date: "2026-12-01", text: "「6か月の家」のスタンプが、まる・よくできた・はなまるになったよ。長くやった日ほど大きなスタンプになるよ" },
