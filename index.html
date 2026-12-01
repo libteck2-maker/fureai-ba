@@ -207,7 +207,7 @@
   .tower { flex: 1; min-width: 0; }
   .tower .thead { text-align: center; background: #fff6dc; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); padding: 6px 4px; margin-bottom: 8px; }
   .tower .thead .who { font-size: 13px; }
-  .tower .thead .num { font-size: 24px; font-weight: bold; line-height: 1.1; }
+  .tower .thead .num { font-size: 21px; font-weight: bold; line-height: 1.1; }
   .tower .blocks { display: flex; flex-direction: column-reverse; gap: 6px; }
   .tower .ground { border-top: 4px solid #20303c; margin-top: 8px; }
   .tower .tempty { text-align: center; font-size: 12px; padding: 12px 0; }
@@ -1829,9 +1829,9 @@ function renderGym() {
   function tower(slot) {
     var mine = ws.filter(function (w) { return w.who === slot; });
     var h = "<div class='tower'><div class='thead'><div class='who'>" + esc(NAMES[slot]) + "</div>"
-      + "<div class='num'>" + mine.length + "</div></div>";
+      + "<div class='num'>Lv." + mine.length + "</div></div>";
     if (!mine.length) {
-      h += "<div class='tempty'>まだ0</div>";
+      h += "<div class='tempty'>まだLv.0</div>";
     } else {
       h += "<div class='blocks'>";
       mine.forEach(function (w) {
@@ -2078,6 +2078,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-01", text: "ジムの数字がレベル表示になったよ。その調子でレベルを上げていこう" },
   { date: "2026-12-01", text: "上の「もどる」ボタンが押しにくかったのを直したよ" },
   { date: "2026-12-01", text: "ジムの動画にもコメントが付けられるようになったよ。タワーのブロックをタップしてみてね" },
   { date: "2026-12-01", text: "ジムの動画の送り方が新しくなったよ。大きな動画もそのまま送れるよ。変換はモコがやるから、送ったら少し待ってね" },
