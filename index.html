@@ -211,7 +211,10 @@
   .tower .blocks { display: flex; flex-direction: column-reverse; gap: 6px; }
   .tower .ground { border-top: 4px solid #20303c; margin-top: 8px; }
   .tower .tempty { text-align: center; font-size: 12px; padding: 12px 0; }
-  .gymcell { border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); background: #10231a; position: relative; overflow: hidden; }
+  .gymcell { border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); background: #10231a; position: relative; overflow: hidden; cursor: pointer; }
+  .gymcell .gcmt { position: absolute; right: 0; top: 0; background: rgba(16,35,26,.75); color: #fff6dc; font-size: 10px; padding: 1px 5px; border-bottom-left-radius: 6px; }
+  #cmt-media .dotwrap { width: 100%; overflow: hidden; background: #10231a; border-radius: 4px; border: 2px solid rgba(32,48,60,.35); }
+  #cmt-media .dotwrap img { height: 100%; max-width: none; display: block; image-rendering: pixelated; width: calc(var(--fr) * 100%); animation: dotmove calc(var(--fr) * 0.12s) steps(var(--fr)) infinite; }
   .gymcell.shun { border-color: #2563eb; }
   .gymcell.ari { border-color: #e5638c; }
   .gymcell .dotwrap { width: 100%; overflow: hidden; }
@@ -1454,22 +1457,33 @@ function renderTalk() {
 /* ===== コメント（写真・動画にぶら下げる。複数可・スタンプ可） ===== */
 var CMT_STAMPS = ["❤️", "😆", "😮", "😢", "✨", "👏"];
 function commentsFor(mid) {
-  return ((state.data && state.data.comments) || []).filter(function (c) { return c.message_id === mid; });
+  return ((state.data && state.data.comments) || []).filter(function (c) { return c.message_id === mid || c.workout_id === mid; });
 }
 function cmtBarHtml(m) {
   var n = commentsFor(m.id).length;
   return "<div class='cmtbar'><button type='button' class='cmtbtn' data-cmt='" + m.id + "'>💬 コメント" + (n ? " " + n : "") + "</button></div>";
 }
-function openComments(mid) {
+function openComments(mid, kind) {
   if (state.screen !== "cmt") state.cmtReturn = state.screen;
   state.cmtTarget = mid;
+  state.cmtKind = kind || "msg";
   show("cmt");
   renderCmtScreen();
 }
 function renderCmtScreen() {
   var mid = state.cmtTarget; if (!mid || !state.data) return;
-  var m = (state.data.messages || []).filter(function (x) { return x.id === mid; })[0];
   var media = $("cmt-media");
+  if (state.cmtKind === "gym") {
+    var w = (state.data.workouts || []).filter(function (x) { return x.id === mid; })[0];
+    if (w) {
+      var ghead = "<div class='who2'>" + esc(NAMES[w.who]) + "のジム動画・" + dayLabel(w.day) + "</div>";
+      var gu = state.mediaUrls[w.media_path];
+      media.innerHTML = ghead + (gu
+        ? "<div class='dotwrap' style='aspect-ratio:" + w.fw + "/" + w.fh + "'><img src='" + esc(gu) + "' alt='ジム動画' style='--fr:" + w.frames + "'></div>"
+        : "<div class='who2'>（動画を読み込み中）</div>");
+    }
+  }
+  var m = (state.data.messages || []).filter(function (x) { return x.id === mid; })[0];
   if (m) {
     var head = "<div class='who2'>" + esc(NAMES[m.sender]) + "の" + (m.kind === "video" ? "動画" : "写真") + "・" + dayLabel(m.day) + "</div>";
     var u = state.mediaUrls[m.media_path];
@@ -1492,11 +1506,18 @@ function afterCmtSent(notifyText) {
   notifyPartner("comment", notifyText);
   return loadAll();
 }
+function cmtArgs(extra) {
+  var a = { p_who: state.me };
+  if (state.cmtKind === "gym") { a.p_message_id = null; a.p_workout_id = state.cmtTarget; }
+  else a.p_message_id = state.cmtTarget;
+  for (var k in extra) a[k] = extra[k];
+  return a;
+}
 function sendComment() {
   var v = $("cmt-in").value.trim();
   if (!v || !state.cmtTarget) return;
   var mid = state.cmtTarget;
-  rpc("fa_comment_add", { p_message_id: mid, p_who: state.me, p_body: v, p_stamp: null })
+  rpc("fa_comment_add", cmtArgs({ p_body: v, p_stamp: null }))
     .then(function () { $("cmt-in").value = ""; return afterCmtSent(v); })
     .then(function () { try { $("cmt-in").focus(); } catch (e) {} })
     .catch(function () { toast("送れなかった…もう一度ためしてね"); });
@@ -1504,7 +1525,7 @@ function sendComment() {
 function sendStamp(s) {
   if (!state.cmtTarget) return;
   var mid = state.cmtTarget;
-  rpc("fa_comment_add", { p_message_id: mid, p_who: state.me, p_body: null, p_stamp: s })
+  rpc("fa_comment_add", cmtArgs({ p_body: null, p_stamp: s }))
     .then(function () { return afterCmtSent(s); })
     .catch(function () { toast("送れなかった…もう一度ためしてね"); });
 }
@@ -1815,9 +1836,12 @@ function renderGym() {
       h += "<div class='blocks'>";
       mine.forEach(function (w) {
         var u = state.mediaUrls[w.media_path];
-        h += "<div class='gymcell " + w.who + "'><div class='dotwrap' style='aspect-ratio:" + w.fw + "/" + w.fh + "'>";
+        var cn = commentsFor(w.id).length;
+        h += "<div class='gymcell " + w.who + "' data-gymcmt='" + w.id + "'><div class='dotwrap' style='aspect-ratio:" + w.fw + "/" + w.fh + "'>";
         if (u) h += "<img src='" + esc(u) + "' alt='トレーニング' style='--fr:" + w.frames + "'>";
-        h += "</div><span class='gday'>" + esc(w.day.slice(5).replace("-", "/")) + "</span></div>";
+        h += "</div><span class='gday'>" + esc(w.day.slice(5).replace("-", "/")) + "</span>";
+        if (cn) h += "<span class='gcmt'>💬 " + cn + "</span>";
+        h += "</div>";
       });
       h += "</div>";
     }
@@ -1829,6 +1853,9 @@ function renderGym() {
   body.innerHTML = html;
   var add = $("gym-add");
   if (add) add.addEventListener("click", function () { $("gym-file").click(); });
+  body.querySelectorAll("[data-gymcmt]").forEach(function (cell) {
+    cell.addEventListener("click", function () { openComments(cell.getAttribute("data-gymcmt"), "gym"); });
+  });
 }
 
 function gymUploadChunked(file) {
@@ -2051,6 +2078,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-01", text: "ジムの動画にもコメントが付けられるようになったよ。タワーのブロックをタップしてみてね" },
   { date: "2026-12-01", text: "ジムの動画の送り方が新しくなったよ。大きな動画もそのまま送れるよ。変換はモコがやるから、送ったら少し待ってね" },
   { date: "2026-12-01", text: "「6か月の家」のスタンプが、まる・よくできた・はなまるになったよ。長くやった日ほど大きなスタンプになるよ" },
   { date: "2026-12-01", text: "ホームの右下に「6か月の家」の建物が立ったよ。タップでも入れるようになったよ" },
