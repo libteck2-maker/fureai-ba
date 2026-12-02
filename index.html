@@ -788,7 +788,7 @@ function syncTodayWeather() {
     rpc("fa_set_weather", { p_day: d.today, p_weather: w }).catch(function () {});
     var found = false;
     (d.weather || []).forEach(function (x) { if (x.day === d.today) { x.weather = w; found = true; } });
-    if (!found) d.weather.push({ day: d.today, weather: w });
+    if (!found) { if (!d.weather) d.weather = []; d.weather.push({ day: d.today, weather: w }); }
   }
 }
 function weatherOf(day) {
@@ -1859,7 +1859,7 @@ function renderGym() {
 }
 
 function gymUploadChunked(file) {
-  if (!file) return;
+  if (!file || state.gymBusy) return;
   var add = $("gym-add");
   var orig = add ? add.textContent : "";
   function busy(t) { state.gymBusy = true; if (add) { add.disabled = true; add.textContent = t; } }
@@ -1943,6 +1943,7 @@ var RALLY_START = "2026-12-01";
 var RALLY_DAYS = 182; /* 12/1〜5/31 */
 var rallyMinutes = 0;      /* 終わったタイマーの分数（次の記録に付く） */
 var rallyEndedId = null;   /* 終了扱いにしたタイマーのID */
+var rallyClearInput = false; /* 記録が成功したら入力欄を空にする（再描画の引き継ぎを止める） */
 function rallyDateAt(i) {
   return new Date(Date.parse(RALLY_START + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10);
 }
@@ -1980,7 +1981,8 @@ function renderRally() {
   if (!body || !state.data) return;
   var keepText = "";
   var old = $("rally-in");
-  if (old) keepText = old.value;
+  if (old && !rallyClearInput) keepText = old.value;
+  rallyClearInput = false;
   var entries = state.data.rally || [];
   var today = state.data.today || "";
   var filledBy = { shun: {}, ari: {} };
@@ -2059,7 +2061,7 @@ function rallySaveLog() {
   var min = rallyMinutes;
   rpc("fa_rally_add", { p_secret: state.secret, p_who: state.me, p_body: v, p_minutes: min })
     .then(function () {
-      rallyMinutes = 0; rallyEndedId = null;
+      rallyMinutes = 0; rallyEndedId = null; rallyClearInput = true;
       toast("スタンプ押したよ！");
       return loadAll();
     })
@@ -2083,6 +2085,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-02", text: "「6か月の家」で記録したあと、書いた文字が入力欄に残ってしまうのを直したよ" },
   { date: "2026-12-02", text: "「6か月の家」のスタンプが、その日の合計時間で決まるようになったよ。10分を3回やれば、はなまるになるよ" },
   { date: "2026-12-01", text: "ジムの数字がレベル表示になったよ。その調子でレベルを上げていこう" },
   { date: "2026-12-01", text: "上の「もどる」ボタンが押しにくかったのを直したよ" },
