@@ -1984,11 +1984,16 @@ function renderRally() {
   var entries = state.data.rally || [];
   var today = state.data.today || "";
   var filledBy = { shun: {}, ari: {} };
+  var totals = { shun: {}, ari: {} };
   entries.forEach(function (e) {
-    if (e.day >= RALLY_START && filledBy[e.who]) {
-      var g = rallyGrade(e.minutes || 0);
-      if (!filledBy[e.who][e.day] || filledBy[e.who][e.day] < g) filledBy[e.who][e.day] = g;
+    if (e.day >= RALLY_START && totals[e.who]) {
+      totals[e.who][e.day] = (totals[e.who][e.day] || 0) + (e.minutes || 0);
     }
+  });
+  Object.keys(totals).forEach(function (who) {
+    Object.keys(totals[who]).forEach(function (day) {
+      filledBy[who][day] = rallyGrade(totals[who][day]);
+    });
   });
   /* タイマー */
   var t = rallyMyTimer();
@@ -2024,7 +2029,7 @@ function renderRally() {
     '<div class="rally-card"><h3>タイマー</h3>' + timerHtml + "</div>" +
     logHtml +
     '<div class="rally-sheets">' + rallySheetHtml("shun", filledBy.shun, today) + rallySheetHtml("ari", filledBy.ari, today) + "</div>" +
-    '<div class="rally-legend"><span class="li"><span class="lg"><span class="st st1"></span></span>まる</span><span class="li"><span class="lg"><span class="st st2"></span></span>よくできた（10分〜）</span><span class="li"><span class="lg"><span class="st st3"></span></span>はなまる（30分〜）</span></div>' +
+    '<div class="rally-legend"><span class="li"><span class="lg"><span class="st st1"></span></span>まる</span><span class="li"><span class="lg"><span class="st st2"></span></span>よくできた（1日の合計10分〜）</span><span class="li"><span class="lg"><span class="st st3"></span></span>はなまる（1日の合計30分〜）</span></div>' +
     '<div class="rally-card rally-hist"><h3>やってきたこと</h3>' + (hist || '<div class="empty">まだ記録がないよ</div>') + "</div>";
   var ta = $("rally-in");
   if (ta && keepText) ta.value = keepText;
@@ -2078,6 +2083,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-02", text: "「6か月の家」のスタンプが、その日の合計時間で決まるようになったよ。10分を3回やれば、はなまるになるよ" },
   { date: "2026-12-01", text: "ジムの数字がレベル表示になったよ。その調子でレベルを上げていこう" },
   { date: "2026-12-01", text: "上の「もどる」ボタンが押しにくかったのを直したよ" },
   { date: "2026-12-01", text: "ジムの動画にもコメントが付けられるようになったよ。タワーのブロックをタップしてみてね" },
