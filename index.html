@@ -116,6 +116,17 @@
   #rally-in { width: 100%; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 10px; padding: 10px; font-size: 15px; font-family: inherit; background: #fff; min-height: 56px; resize: vertical; }
   .rally-min { font-size: 12px; font-weight: 800; color: #b3543f; margin: 6px 0; }
   #rally-save { width: 100%; margin-top: 8px; padding: 12px 0; font-size: 16px; font-weight: 900; border-radius: 12px; border: 2px solid var(--ink); background: var(--accent); color: #fff; cursor: pointer; font-family: inherit; }
+  .axis-note { font-size: 12px; color: #7a7a5f; margin: -4px 0 4px; }
+  .axis-row { padding: 8px 0 4px; border-top: 1px dashed rgba(46,36,24,.25); }
+  .axis-who { font-size: 12px; font-weight: 800; color: #7a7a5f; }
+  .axis-body { font-size: 16px; font-weight: 700; line-height: 1.6; padding: 3px 0 2px; white-space: pre-wrap; }
+  .axis-empty { font-size: 13px; color: #a39e8d; padding: 3px 0 2px; }
+  .axis-edit-btn { margin-top: 6px; padding: 7px 14px; border-radius: 999px; border: 2px solid var(--ink); background: #fff6dc; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px; }
+  #axis-in { width: 100%; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 10px; padding: 10px; font-size: 15px; font-family: inherit; background: #fff; min-height: 56px; resize: vertical; }
+  .axis-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .axis-btns button { flex: 1; padding: 10px 0; border-radius: 10px; border: 2px solid var(--ink); font-weight: 800; cursor: pointer; font-family: inherit; }
+  #axis-save { background: var(--accent); color: #fff; }
+  #axis-cancel { background: #fff; }
   .rally-sheets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .rallysheet { background: #10231a; border: 2px solid var(--ink); border-radius: 14px; padding: 10px; }
   .rallysheet .rs-head { color: #fff6dc; font-weight: 900; font-size: 13px; margin-bottom: 8px; }
@@ -443,6 +454,7 @@
       <video id="rally-video" playsinline muted loop controls preload="metadata"></video>
       <a class="rally-src" href="https://www.instagram.com/reel/DgUdXfhmezd/" target="_blank" rel="noopener">Instagramで見る</a>
     </div>
+    <div id="rally-axis"></div>
     <div id="rally-body"></div>
   </div>
 </div>
@@ -822,11 +834,11 @@ function show(name) {
   }
   if (name === "plaza") renderPlaza();
   if (name === "gym") { ensureGymUrls(); renderGym(); }
-  if (name === "rally") { ensureRallyVideo(); renderRally(); }
+  if (name === "rally") { ensureRallyVideo(); renderRally(); renderRallyAxis(); }
 }
 function renderAll() {
   if (!state.data) return;
-  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally();
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis();
   if (state.screen === "cmt" && state.cmtTarget) renderCmtScreen();
 }
 
@@ -1942,6 +1954,7 @@ var RALLY_DAYS = 182; /* 12/1〜5/31 */
 var rallyMinutes = 0;      /* 終わったタイマーの分数（次の記録に付く） */
 var rallyEndedId = null;   /* 終了扱いにしたタイマーのID */
 var rallyClearInput = false; /* 記録が成功したら入力欄を空にする（再描画の引き継ぎを止める） */
+var axisEditing = false; /* 軸の編集中は軸カードを再描画しない */
 /* 終了したタイマーは通知済みになるとサーバから消えるため、見たタイマーを端末に控える（2026-12-02 実機バグ対策） */
 function rallyDayStr(ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" }); }
 function rallyPendingGet() { try { return JSON.parse(localStorage.getItem("fa_rally_pending") || "null"); } catch (e) { return null; } }
@@ -1977,6 +1990,51 @@ function rallySheetHtml(who, filled, today) {
   }
   var count = Object.keys(filled).length;
   return '<div class="rallysheet"><div class="rs-head">' + NAMES[who] + ' <span class="rs-count">' + count + "日</span> / " + RALLY_DAYS + '日</div><div class="rs-grid">' + cells + "</div></div>";
+}
+function renderRallyAxis() {
+  var box = $("rally-axis");
+  if (!box || axisEditing) return;
+  if (!state.axes) {
+    box.innerHTML = "";
+    rpc("fa_axes_get", { p_secret: state.secret }).then(function (r) {
+      state.axes = r || {};
+      renderRallyAxis();
+    }).catch(function () { state.axes = {}; });
+    return;
+  }
+  var rows = ["shun", "ari"].map(function (who) {
+    var has = !!(state.axes[who] && state.axes[who].trim());
+    return '<div class="axis-row"><div class="axis-who">' + NAMES[who] + 'の軸</div>' +
+      (has ? '<div class="axis-body">' + esc(state.axes[who]) + '</div>' : '<div class="axis-empty">まだ書かれていないよ</div>') +
+      (who === state.me ? '<button class="axis-edit-btn" id="axis-edit-btn">' + (has ? "軸を直す" : "軸を書く") + '</button>' : "") +
+      '</div>';
+  }).join("");
+  box.innerHTML = '<div class="rally-card"><h3>わたしたちの軸</h3><p class="axis-note">なんのために、毎日がんばるか</p>' + rows + '</div>';
+  var btn = $("axis-edit-btn");
+  if (btn) btn.addEventListener("click", axisStartEdit);
+}
+function axisStartEdit() {
+  var box = $("rally-axis");
+  if (!box) return;
+  axisEditing = true;
+  box.innerHTML = '<div class="rally-card"><h3>' + NAMES[state.me] + 'の軸</h3>' +
+    '<textarea id="axis-in" maxlength="100" placeholder="なんのために、毎日がんばる？">' + esc((state.axes && state.axes[state.me]) || "") + '</textarea>' +
+    '<div class="axis-btns"><button id="axis-save">保存する</button><button id="axis-cancel">やめる</button></div></div>';
+  $("axis-save").addEventListener("click", axisSave);
+  $("axis-cancel").addEventListener("click", function () { axisEditing = false; renderRallyAxis(); });
+  var ta = $("axis-in");
+  if (ta) ta.focus();
+}
+function axisSave() {
+  var ta = $("axis-in");
+  var v = ta ? ta.value.trim() : "";
+  rpc("fa_axis_set", { p_secret: state.secret, p_who: state.me, p_body: v }).then(function () {
+    if (!state.axes) state.axes = {};
+    state.axes[state.me] = v;
+    axisEditing = false;
+    renderRallyAxis();
+    toast("軸を保存したよ");
+  }).catch(function () { toast("保存できなかった…"); });
 }
 function renderRally() {
   var body = $("rally-body");
@@ -2102,6 +2160,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-02", text: "「6か月の家」に「わたしたちの軸」を足したよ。それぞれ、なんのために毎日がんばるかを書いておけるよ" },
   { date: "2026-12-02", text: "「6か月の家」の「よくできた」のスタンプが、二重丸じゃなく点に見えることがあったのを直したよ" },
   { date: "2026-12-02", text: "「6か月の家」で、タイマーが終わったあとに記録すると分数が付かないことがあったのを直したよ" },
   { date: "2026-12-02", text: "「6か月の家」で記録したあと、書いた文字が入力欄に残ってしまうのを直したよ" },
