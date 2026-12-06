@@ -212,6 +212,40 @@
   .photogrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .gymadd { width: 100%; padding: 14px; font-size: 17px; margin-bottom: 12px; }
+  /* ===== 研究所（ありさ検定） ===== */
+  .qz-rank { text-align: center; background: #fff6dc; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); padding: 10px 6px; margin-bottom: 10px; }
+  .qz-rank .rk { font-size: 22px; font-weight: bold; line-height: 1.2; }
+  .qz-rank .sc { font-size: 13px; color: #6b4423; margin-top: 2px; }
+  .qz-bar { height: 10px; background: #e9e2c8; border: 2px solid #20303c; border-radius: 5px; margin-top: 8px; overflow: hidden; }
+  .qz-bar i { display: block; height: 100%; background: #0e7a3d; }
+  .qz-next { font-size: 11px; color: #7a7a5f; margin-top: 4px; }
+  .qz-q { font-size: 16px; font-weight: bold; line-height: 1.5; margin-bottom: 8px; }
+  .qz-meta { font-size: 11px; color: #7a7a5f; margin-bottom: 6px; }
+  .qz-badge { display: inline-block; font-size: 11px; font-weight: bold; padding: 2px 8px; border: 2px solid #20303c; border-radius: 10px; margin-bottom: 6px; }
+  .qz-badge.wait { background: #ffe98a; }
+  .qz-badge.ok { background: #bfe3a8; }
+  .qz-badge.ng { background: #ffd9e8; }
+  .qz-choice { display: block; width: 100%; text-align: left; background: #fff; border: 3px solid #20303c; border-radius: 4px; padding: 10px 12px; font-size: 15px; margin-bottom: 6px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .qz-choice:active { transform: translateY(2px); box-shadow: none; }
+  .qz-choice.correct { background: #bfe3a8; border-color: #063f1e; }
+  .qz-choice.picked { background: #ffd9e8; }
+  .qz-choice.correct.picked { background: #bfe3a8; }
+  .qz-choice.dim { opacity: .55; }
+  .qz-result { font-size: 17px; font-weight: bold; margin: 8px 0 4px; }
+  .qz-comment { background: #fff6dc; border: 2px dashed #d8c491; border-radius: 4px; padding: 8px 10px; font-size: 14px; line-height: 1.5; margin-top: 8px; }
+  .qz-comment .who { font-size: 11px; color: #6b4423; font-weight: bold; display: block; margin-bottom: 2px; }
+  .qz-note { border-top: 2px dashed #d8c491; padding: 7px 0 2px; font-size: 14px; line-height: 1.5; }
+  .qz-note .who { font-size: 11px; color: #6b4423; font-weight: bold; margin-right: 6px; }
+  .qz-note .day { font-size: 10px; color: #7a7a5f; }
+  .qz-form textarea, .qz-form input[type="text"] { width: 100%; box-sizing: border-box; border: 2px solid #20303c; border-radius: 4px; padding: 9px; font-size: 15px; background: #fff; margin-bottom: 8px; font-family: inherit; }
+  .qz-crow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .qz-crow input[type="text"] { flex: 1; margin-bottom: 0; }
+  .qz-crow input[type="radio"] { width: 22px; height: 22px; accent-color: #0e7a3d; }
+  .qz-crow .del { background: #fff; border: 2px solid #20303c; border-radius: 4px; padding: 4px 8px; font-size: 13px; }
+  .qz-small { font-size: 12px; color: #7a7a5f; margin-bottom: 8px; line-height: 1.5; }
+  .qz-noteform { display: flex; gap: 6px; margin-top: 8px; }
+  .qz-noteform input { flex: 1; border: 2px solid #20303c; border-radius: 4px; padding: 8px; font-size: 14px; font-family: inherit; }
+  .qz-noteform button { white-space: nowrap; }
   .gymtowers { display: flex; gap: 10px; align-items: flex-start; }
   .tower { flex: 1; min-width: 0; }
   .tower .thead { text-align: center; background: #fff6dc; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); padding: 6px 4px; margin-bottom: 8px; }
@@ -457,6 +491,15 @@
     <div id="rally-axis"></div>
     <div id="rally-body"></div>
   </div>
+</div>
+
+<!-- 研究所 -->
+<div class="screen" id="lab">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">研究所</span>
+  </div>
+  <div class="body-pad" id="lab-body"></div>
 </div>
 
 <!-- やりたいこと広場 -->
@@ -724,6 +767,7 @@ function loadAll() {
     return refreshMediaUrls().then(function () {
       syncTodayWeather();
       renderAll();
+      loadQuiz();
     });
   });
 }
@@ -819,7 +863,7 @@ function marksOn(day) {
 }
 
 /* ===== 画面遷移 ===== */
-var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally"];
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally", "lab"];
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
@@ -834,11 +878,12 @@ function show(name) {
   }
   if (name === "plaza") renderPlaza();
   if (name === "gym") { ensureGymUrls(); renderGym(); }
+  if (name === "lab") { renderLab(); loadQuiz(); }
   if (name === "rally") { ensureRallyVideo(); renderRally(); renderRallyAxis(); }
 }
 function renderAll() {
   if (!state.data) return;
-  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis();
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis(); renderLab();
   if (state.screen === "cmt" && state.cmtTarget) renderCmtScreen();
 }
 
@@ -1253,6 +1298,8 @@ function renderHome() {
   spot("51.5%", "74%", "9%", "21.5%", "えんぴつのいえ", function () { openRoom("書く筋肉", "https://libteck2-maker.github.io/kaite-sodateru/"); });
   bldg("assets/b-rally2.png", "66%", "70%", "26%");
   spot("66%", "70%", "26%", "23.5%", "6か月の家", function () { show("rally"); });
+  bldg("assets/b-lab.png?v=1", "31%", "69%", "22%");
+  spot("31%", "69%", "22%", "17%", "研究所", function () { show("lab"); });
 
   /* 天気の表現（既存の天気データに連動） */
   var wx = document.createElement("div");
@@ -1868,6 +1915,216 @@ function renderGym() {
   });
 }
 
+/* ===== 研究所（ありさ検定） =====
+   ありさが出題し、しゅんやが答える。即時型：選んだ瞬間に正解が開く。
+   ありさは回答済みの問題にも後から補足を付け足せる。積み上がるのは正解数だけ。 */
+var LAB_RANKS = [[0, "見習い研究員"], [1, "研究員"], [3, "専任研究員"], [5, "主任研究員"], [10, "上席研究員"], [15, "研究室長"], [25, "副所長"], [40, "所長"], [60, "彼女のプロ候補"], [100, "彼女のプロ"]];
+function labRank(correct) {
+  var cur = LAB_RANKS[0], next = null;
+  for (var i = 0; i < LAB_RANKS.length; i++) {
+    if (correct >= LAB_RANKS[i][0]) cur = LAB_RANKS[i];
+    else { next = LAB_RANKS[i]; break; }
+  }
+  return { name: cur[1], at: cur[0], nextAt: next ? next[0] : null, nextName: next ? next[1] : null };
+}
+function loadQuiz() {
+  return rpc("fa_quiz_list", {}).then(function (r) {
+    state.quiz = (r && r.questions) || [];
+    renderLab();
+  }).catch(function () {});
+}
+function labDay(day) { return day ? day.slice(5).replace("-", "/") : ""; }
+
+function renderLab() {
+  var body = $("lab-body");
+  if (!body || !state.data) return;
+  var qs = state.quiz || [];
+  var answered = qs.filter(function (q) { return !!q.answer; });
+  var correct = answered.filter(function (q) { return q.answer.correct; }).length;
+  var rk = labRank(correct);
+  var html = "<div class='qz-rank'><div class='rk'>" + esc(rk.name) + "</div>"
+    + "<div class='sc'>せいかい " + correct + "もん ／ かいとう " + answered.length + "もん ／ しゅつだい " + qs.length + "もん</div>";
+  if (rk.nextAt !== null) {
+    var pct = Math.round(100 * (correct - rk.at) / (rk.nextAt - rk.at));
+    html += "<div class='qz-bar'><i style='width:" + pct + "%'></i></div>"
+      + "<div class='qz-next'>つぎは「" + esc(rk.nextName) + "」まで あと " + (rk.nextAt - correct) + "もん</div>";
+  } else {
+    html += "<div class='qz-next'>いちばん上の称号に届いたよ</div>";
+  }
+  html += "</div>";
+
+  if (state.me === "ari") {
+    html += "<button class='gymadd' id='qz-ask-open'>＋ もんだいを出す</button>";
+    if (state.labAskOpen) html += labAskFormHtml();
+  }
+
+  var wait = qs.filter(function (q) { return !q.answer; });
+  var done = qs.filter(function (q) { return !!q.answer; });
+  if (!qs.length) {
+    html += "<div class='card'><div class='first'>まだ問題がないよ。最初の1問が出たら、ここに届くよ。</div></div>";
+  }
+  if (wait.length) {
+    html += "<div class='lb' style='margin:4px 0 8px'>かいとうまち</div>";
+    wait.forEach(function (q) { html += labQuestionHtml(q); });
+  }
+  if (done.length) {
+    html += "<div class='lb' style='margin:10px 0 8px'>かいとうずみ</div>";
+    done.forEach(function (q) { html += labQuestionHtml(q); });
+  }
+  body.innerHTML = html;
+  labWire(body);
+}
+
+function labQuestionHtml(q) {
+  var h = "<div class='card'>";
+  if (q.answer) {
+    h += "<span class='qz-badge " + (q.answer.correct ? "ok" : "ng") + "'>" + (q.answer.correct ? "せいかい！" : "はずれ") + "</span>";
+  } else {
+    h += "<span class='qz-badge wait'>かいとうまち</span>";
+  }
+  h += "<div class='qz-meta'>ありさ出題 ・ " + labDay(q.day) + "</div>";
+  h += "<div class='qz-q'>" + esc(q.question) + "</div>";
+  q.choices.forEach(function (c, i) {
+    var cls = "qz-choice", mark = "";
+    if (q.answer) {
+      if (i === q.answer_idx) { cls += " correct"; mark = " ◎"; }
+      if (i === q.answer.choice_idx && !q.answer.correct) { cls += " picked"; mark = " ← えらんだ"; }
+      else if (i === q.answer.choice_idx) { mark = " ← えらんだ"; }
+      if (i !== q.answer_idx && i !== q.answer.choice_idx) cls += " dim";
+      h += "<button class='" + cls + "' disabled>" + esc(c) + mark + "</button>";
+    } else if (state.me === "shun") {
+      h += "<button class='" + cls + "' data-qz-answer='" + q.id + ":" + i + "'>" + esc(c) + "</button>";
+    } else {
+      if (i === q.answer_idx) mark = " ◎（せいかい）";
+      h += "<button class='" + cls + " dim' disabled>" + esc(c) + mark + "</button>";
+    }
+  });
+  if (q.answer) {
+    h += "<div class='qz-result'>" + (q.answer.correct ? "せいかい！🎉" : "ざんねん… 正解は「" + esc(q.choices[q.answer_idx]) + "」") + "</div>";
+    if (q.comment) h += "<div class='qz-comment'><span class='who'>ありさのひとこと</span>" + esc(q.comment) + "</div>";
+    (q.notes || []).forEach(function (n) {
+      h += "<div class='qz-note'><span class='who'>" + esc(NAMES[n.who] || n.who) + "の補足</span>" + esc(n.body) + "<span class='day'> " + labDay(n.day) + "</span></div>";
+    });
+    if (state.me === "ari") {
+      h += "<div class='qz-noteform'><input type='text' id='qz-note-" + q.id + "' placeholder='補足を付け足す（あとからでも）' maxlength='500'>"
+        + "<button data-qz-note='" + q.id + "'>足す</button></div>";
+    }
+  }
+  h += "</div>";
+  return h;
+}
+
+function labAskFormHtml() {
+  var n = state.labChoiceCount || 4;
+  var h = "<div class='card qz-form'><div class='lb'>あたらしい問題</div>"
+    + "<div class='qz-small'>質問と選択肢を書いて、正解の ○ を選んでね。ひとことは答え合わせの時に開くよ（なくてもOK）。</div>"
+    + "<textarea id='qz-q' rows='2' maxlength='300' placeholder='質問（例：ありさが今いちばん食べたいものは？）'></textarea>";
+  for (var i = 0; i < n; i++) {
+    h += "<div class='qz-crow'><input type='radio' name='qz-correct' value='" + i + "'" + (i === 0 ? " checked" : "") + ">"
+      + "<input type='text' class='qz-c' maxlength='100' placeholder='選択肢" + (i + 1) + "'>"
+      + (n > 2 ? "<button class='del' data-qz-delc='" + i + "'>×</button>" : "") + "</div>";
+  }
+  h += "<div style='display:flex;gap:6px;margin-bottom:8px'>"
+    + (n < 6 ? "<button class='chip' id='qz-addc'>＋ 選択肢を足す</button>" : "")
+    + "</div>"
+    + "<input type='text' id='qz-comment' maxlength='300' placeholder='ひとこと（任意）：答えの理由や思い出など'>"
+    + "<button class='gymadd' id='qz-submit' style='margin-bottom:0'>この問題を出す</button></div>";
+  return h;
+}
+
+function labCollectAsk() {
+  var q = ($("qz-q") || {}).value || "";
+  var cs = [];
+  document.querySelectorAll(".qz-c").forEach(function (el) { cs.push(el.value); });
+  var radios = document.querySelectorAll("input[name='qz-correct']");
+  var ans = 0;
+  radios.forEach(function (r) { if (r.checked) ans = parseInt(r.value, 10); });
+  var cm = ($("qz-comment") || {}).value || "";
+  return { question: q, choices: cs, answer: ans, comment: cm };
+}
+function labRestoreAsk(d) {
+  if ($("qz-q")) $("qz-q").value = d.question;
+  document.querySelectorAll(".qz-c").forEach(function (el, i) { el.value = d.choices[i] || ""; });
+  document.querySelectorAll("input[name='qz-correct']").forEach(function (r) { r.checked = parseInt(r.value, 10) === d.answer; });
+  if ($("qz-comment")) $("qz-comment").value = d.comment;
+}
+
+function labWire(body) {
+  var open = $("qz-ask-open");
+  if (open) open.addEventListener("click", function () {
+    state.labAskOpen = !state.labAskOpen;
+    if (state.labAskOpen && !state.labChoiceCount) state.labChoiceCount = 4;
+    renderLab();
+  });
+  var addc = $("qz-addc");
+  if (addc) addc.addEventListener("click", function () {
+    var d = labCollectAsk();
+    state.labChoiceCount = Math.min(6, (state.labChoiceCount || 4) + 1);
+    renderLab(); labRestoreAsk(d);
+  });
+  body.querySelectorAll("[data-qz-delc]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var d = labCollectAsk();
+      var idx = parseInt(b.getAttribute("data-qz-delc"), 10);
+      d.choices.splice(idx, 1);
+      if (d.answer >= d.choices.length) d.answer = 0;
+      state.labChoiceCount = d.choices.length;
+      renderLab(); labRestoreAsk(d);
+    });
+  });
+  var sub = $("qz-submit");
+  if (sub) sub.addEventListener("click", function () {
+    var d = labCollectAsk();
+    var choices = d.choices.map(function (c) { return (c || "").trim(); }).filter(function (c) { return c !== ""; });
+    if (!d.question.trim()) { alert("質問を書いてね"); return; }
+    if (choices.length < 2) { alert("選択肢は2つ以上書いてね"); return; }
+    /* 正解は「空欄を除いた後の並び」での位置に直す */
+    var seen = -1, ansIdx = -1;
+    d.choices.forEach(function (c, i) {
+      if ((c || "").trim() !== "") { seen++; if (i === d.answer) ansIdx = seen; }
+    });
+    if (ansIdx < 0) { alert("正解の選択肢にも文字を入れてね"); return; }
+    sub.disabled = true; sub.textContent = "出題中…";
+    rpc("fa_quiz_add_question", { p_question: d.question.trim(), p_choices: choices, p_answer_idx: ansIdx, p_comment: d.comment.trim() || null })
+      .then(function () {
+        state.labAskOpen = false;
+        notifyPartner("quiz_new");
+        return loadQuiz();
+      })
+      .catch(function (e) { alert("出題できなかったよ：" + (e.message || e)); sub.disabled = false; sub.textContent = "この問題を出す"; });
+  });
+  body.querySelectorAll("[data-qz-answer]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var parts = b.getAttribute("data-qz-answer").split(":");
+      var qid = parts[0], idx = parseInt(parts[1], 10);
+      body.querySelectorAll("[data-qz-answer]").forEach(function (x) { x.disabled = true; });
+      rpc("fa_quiz_answer", { p_question_id: qid, p_choice_idx: idx })
+        .then(function (r) {
+          var q = (state.quiz || []).filter(function (x) { return x.id === qid; })[0];
+          if (q) q.answer = { choice_idx: idx, correct: !!r.correct };
+          notifyPartner("quiz_answer");
+          renderLab();
+        })
+        .catch(function (e) { alert("答えられなかったよ：" + (e.message || e)); loadQuiz(); });
+    });
+  });
+  body.querySelectorAll("[data-qz-note]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var qid = b.getAttribute("data-qz-note");
+      var inp = $("qz-note-" + qid);
+      var text = inp ? inp.value.trim() : "";
+      if (!text) return;
+      b.disabled = true;
+      rpc("fa_quiz_add_note", { p_question_id: qid, p_who: state.me, p_body: text })
+        .then(function () {
+          notifyPartner("quiz_note");
+          return loadQuiz();
+        })
+        .catch(function (e) { alert("補足できなかったよ：" + (e.message || e)); b.disabled = false; });
+    });
+  });
+}
+
 function gymUploadChunked(file) {
   if (!file || state.gymBusy) return;
   var add = $("gym-add");
@@ -2160,6 +2417,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-06", text: "新しい建物「研究所」ができたよ！ありさが問題を出して、しゅんやが答える場所。選んだ瞬間に正解が開くよ。正解が積み上がると称号が上がっていって、最後は「彼女のプロ」。ありさは答えた問題に後から補足も付け足せるよ" },
   { date: "2026-12-02", text: "「6か月の家」に「わたしたちの軸」を足したよ。それぞれ、なんのために毎日がんばるかを書いておけるよ" },
   { date: "2026-12-02", text: "「6か月の家」の「よくできた」のスタンプが、二重丸じゃなく点に見えることがあったのを直したよ" },
   { date: "2026-12-02", text: "「6か月の家」で、タイマーが終わったあとに記録すると分数が付かないことがあったのを直したよ" },
