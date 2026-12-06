@@ -213,7 +213,7 @@
   .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .gymadd { width: 100%; padding: 14px; font-size: 17px; margin-bottom: 12px; }
   /* ===== 研究所（ありさ検定・刷新版） ===== */
-  :root { --ink: #20303c; --cream: #fffdf4; --paper: #fff6dc; --g: #0e7a3d; --g2: #0a6531; --g3: #063f1e; --yel: #ffe98a; --sub: #7a7a5f; --brown: #6b4423; --line: #d8c491; --okbg: #bfe3a8; --ngbg: #ffd9e8; --stamp: #d23a2a; --blue: #2f5fb3; --memo: #fff3b0; }
+  :root { --ink: #20303c; --cream: #fffdf4; --paper: #fff6dc; --g: #0e7a3d; --g2: #0a6531; --g3: #063f1e; --yel: #ffe98a; --sub: #7a7a5f; --brown: #6b4423; --line: #d8c491; --okbg: #bfe3a8; --ngbg: #ffd9e8; --stamp: #d23a2a; --blue: #2f5fb3; --memo: #fff3b0; --green: #0e7a3d; --accent: #0e7a3d; --card: #fffdf4; }
 
   /* --- 研究員証（称号エリア） --- */
   .lb-id { background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); margin-bottom: 14px; overflow: hidden; }
@@ -442,7 +442,8 @@
   .lb-fix .lb-fix-t { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
   .lb-fix .lb-choice.sel { outline: 3px solid var(--green); background: #eaf6ec; }
   .lb-fix-actions { display: flex; gap: 8px; margin-top: 10px; }
-  .lb-fix-save { flex: 1; background: var(--green); color: #fff; border: 2px solid var(--ink); border-radius: 4px; padding: 8px; font-weight: 700; }
+  .lb-fix-save { flex: 1; background: var(--green); color: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 14px 8px; font-size: 16px; font-weight: 900; }
+  .lb-fix-warn { margin-top: 10px; background: #ffe1e1; border: 2px solid #d23a2a; color: #a02318; border-radius: 6px; padding: 6px 8px; font-size: 12.5px; font-weight: 700; text-align: center; }
   .lb-fix-cancel { background: var(--cream); border: 2px solid var(--ink); border-radius: 4px; padding: 8px 14px; }
   .lb-fix-note { font-size: 11px; color: #8a7648; margin-top: 8px; }
 
@@ -2609,7 +2610,9 @@ function labFixHtml(q) {
   q.choices.forEach(function (c, i) {
     h += "<button class='lb-choice" + (i === pick ? " sel" : "") + "' data-lb-fix-choice='" + i + "'><span class='k'>" + String.fromCharCode(65 + i) + "</span><span class='t'>" + esc(c) + "</span>" + (i === pick ? "<span class='mk ok'>正解</span>" : "") + "</button>";
   });
-  h += "</div><div class='lb-fix-actions'><button class='lb-fix-save' data-lb-fix-save='" + esc(q.id) + "'>この正解で直す</button><button class='lb-fix-cancel' data-lb-fix-cancel>やめる</button></div>"
+  h += "</div>"
+    + (pick !== q.answer_idx ? "<div class='lb-fix-warn'>まだ保存されてないよ。下の緑のボタンで保存してね</div>" : "")
+    + "<div class='lb-fix-actions'><button class='lb-fix-save' data-lb-fix-save='" + esc(q.id) + "'>この正解で保存する</button><button class='lb-fix-cancel' data-lb-fix-cancel>やめる</button></div>"
     + "<div class='lb-fix-note'>しゅんちゃんが答えたあとでも、○×の判定と正解数は自動で付け直されるよ</div></div>";
   return h;
 }
@@ -3066,6 +3069,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-06", text: "研究所の「正解を直す」の保存ボタンが見えなくなっていたのを直したよ。大きな緑の「この正解で保存する」ボタンになったよ。ついでに6か月の家の「記録してスタンプ」ボタンも同じ理由で薄くなっていたので直したよ" },
   { date: "2026-12-06", text: "研究所で「答え直す」ができるようになったよ。しゅんちゃん側の答えたカードから選び直せて、記録（○×と正解数）も書き換わるよ" },
   { date: "2026-12-06", text: "研究所で「正解を直す」ができるようになったよ。出題したあとに正解の指定を間違えても、ありちゃん側のカードから選び直せる。しゅんちゃんが答えたあとでも、○×の判定と正解数は自動で付け直されるよ" },
   { date: "2026-12-06", text: "研究所に出題アシストと「ふくしゅう」がついたよ。出題は「おまかせ」なら問題と正解だけ書けば、ダミーの選択肢をモコが作るよ（直すこともできる）。しゅんちゃん側では、答えた問題を見返したり、記録に入らない「れんしゅう」で答え直したりできるよ" },
