@@ -2264,11 +2264,13 @@ function labCardHtml(q, no) {
   var h = "<article class='" + cls + "' id='qc-" + esc(q.id) + "'>"
     + "<header class='lb-head'><span class='lb-no'>No." + ("00" + (no || 0)).slice(-3) + "</span><span>" + labDay(q.day) + " ありちゃん出題</span>" + tag + "</header>"
     + "<div class='lb-main'>";
-  if (a) h += labStampHtml(a.correct);
+  if (a && state.labRedoId !== q.id) h += labStampHtml(a.correct);
   h += "<div class='lb-q'>" + esc(q.question) + "</div><div class='lb-choices'>";
   q.choices.forEach(function (c, i) {
     var k = "<span class='k'>" + String.fromCharCode(65 + i) + "</span><span class='t'>" + esc(c) + "</span>";
-    if (a) {
+    if (canAnswer() && state.labRedoId === q.id) {
+      h += "<button class='lb-choice' data-lb-redo-choice='" + i + "'>" + k + "</button>";
+    } else if (a) {
       var isC = i === q.answer_idx, isP = i === a.choice_idx, cc = "lb-choice", mk = "";
       if (isC) { cc += " correct"; mk = "<span class='mk ok'>" + (isP ? "◎ えらんだ" : "◎ 正解") + "</span>"; }
       else if (isP) { cc += " miss"; mk = "<span class='mk ng'>えらんだ</span>"; }
@@ -2286,7 +2288,7 @@ function labCardHtml(q, no) {
     if (state.labFixId === q.id) h += labFixHtml(q);
     else h += "<div class='lb-fixrow'><button class='lb-fix-btn' data-lb-fix='" + esc(q.id) + "'>正解を直す</button></div>";
   }
-  if (a) {
+  if (a && state.labRedoId !== q.id) {
     h += "<div class='lb-reveal'>";
     h += a.correct
       ? "<div class='lb-result ok'>せいかい！ ありちゃんのこと、またひとつ分かった</div>"
@@ -2306,8 +2308,13 @@ function labCardHtml(q, no) {
         + "<button data-qz-note='" + esc(q.id) + "'>足す</button></div>";
     }
     h += "</div>";
+  } else if (a) {
+    h += "<div class='lb-fixrow'><span class='lb-fix-note'>答え直し中：選ぶと記録も書き換わるよ</span><button class='lb-fix-btn' data-lb-redo-cancel>やめる</button></div>";
   } else if (state.me === "ari" && q.comment) {
     h += "<div class='lb-pre'>答え合わせで開くひとこと：「" + esc(q.comment) + "」</div>";
+  }
+  if (canAnswer() && a && state.labRedoId !== q.id) {
+    h += "<div class='lb-fixrow'><button class='lb-fix-btn' data-lb-redo='" + esc(q.id) + "'>答え直す</button></div>";
   }
   return h + "</div></article>";
 }
@@ -2573,6 +2580,28 @@ function labFillDummy(items) {
   var b = $("qz-gen"); if (b) { b.disabled = false; b.textContent = "作り直す"; }
 }
 
+/* --- 回答のやり直し（しゅんちゃん側：記録も書き換わる） --- */
+function labRedoAnswer(qid, idx) {
+  var before = labCorrectCount(state.quiz || []);
+  rpc("fa_quiz_redo_answer", { p_question_id: qid, p_choice_idx: idx, p_who: "shun" }).then(function (r) {
+    var q = labFind(qid);
+    if (q) q.answer = { choice_idx: idx, correct: !!r.correct };
+    var after = labCorrectCount(state.quiz || []);
+    state.labRedoId = null;
+    state.labStay = state.labStay || {};
+    state.labStay[qid] = true;
+    state.labJust = qid;
+    state.labRankFrom = before;
+    renderLab();
+    var rb = labRank(before), ra = labRank(after);
+    if (ra.idx > rb.idx) setTimeout(function () { labRankUp(ra); }, 1300);
+  }).catch(function (e) {
+    toast("直せなかったよ：" + (e.message || e));
+    state.labRedoId = null;
+    loadQuiz();
+  });
+}
+
 /* --- 正解の修正（ありちゃん側：選び直すと判定も付け直される） --- */
 function labFixHtml(q) {
   var pick = (state.labFixPick !== null && state.labFixPick !== undefined) ? state.labFixPick : q.answer_idx;
@@ -2733,6 +2762,9 @@ function labWireOnce() {
     if (t.hasAttribute("data-lb-fix-choice")) { state.labFixPick = parseInt(t.getAttribute("data-lb-fix-choice"), 10); renderLab(); return; }
     if (t.hasAttribute("data-lb-fix-save")) { labFixSave(t.getAttribute("data-lb-fix-save")); return; }
     if (t.hasAttribute("data-lb-fix-cancel")) { state.labFixId = null; state.labFixPick = null; renderLab(); return; }
+    if (t.hasAttribute("data-lb-redo")) { state.labRedoId = t.getAttribute("data-lb-redo"); renderLab(); return; }
+    if (t.hasAttribute("data-lb-redo-choice")) { if (state.labRedoId) labRedoAnswer(state.labRedoId, parseInt(t.getAttribute("data-lb-redo-choice"), 10)); return; }
+    if (t.hasAttribute("data-lb-redo-cancel")) { state.labRedoId = null; renderLab(); return; }
     if (t.id === "qz-submit") { labSubmit(); return; }
   });
   body.addEventListener("keydown", function (e) {
@@ -3034,6 +3066,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-06", text: "研究所で「答え直す」ができるようになったよ。しゅんちゃん側の答えたカードから選び直せて、記録（○×と正解数）も書き換わるよ" },
   { date: "2026-12-06", text: "研究所で「正解を直す」ができるようになったよ。出題したあとに正解の指定を間違えても、ありちゃん側のカードから選び直せる。しゅんちゃんが答えたあとでも、○×の判定と正解数は自動で付け直されるよ" },
   { date: "2026-12-06", text: "研究所に出題アシストと「ふくしゅう」がついたよ。出題は「おまかせ」なら問題と正解だけ書けば、ダミーの選択肢をモコが作るよ（直すこともできる）。しゅんちゃん側では、答えた問題を見返したり、記録に入らない「れんしゅう」で答え直したりできるよ" },
   { date: "2026-12-06", text: "研究所のデザインを一新したよ。称号は「研究員証」になって、正解すると「正解」スタンプが押される。出題は「譲れないこと」みたいな、ありさらしさの種から選んで作れるようになったよ" },
