@@ -255,7 +255,7 @@
   .lb-bar i { display: block; height: 100%; background: var(--g); box-shadow: inset 0 2px 0 #5cbf4a; }
   .lb-bar i.grow { animation: lb-grow .7s ease-out .55s both; }
   @keyframes lb-grow { from { width: var(--from); } }
-  .lb-id-foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 10px; font-size: 11px; color: var(--sub); }
+  .lb-id-foot { display: flex; align-items: center; justify-content: flex-end; padding: 6px 12px 10px; font-size: 11px; color: var(--sub); }
   .lb-ladder-btn { background: none; border: none; font-size: 11px; color: var(--g2); padding: 4px 0 4px 8px; text-decoration: underline dotted; }
   .lb-ladder { list-style: none; margin: 0 12px 12px; border: 2px solid var(--ink); border-radius: 2px; background: #fff; font-size: 12px; }
   .lb-ladder li { display: flex; justify-content: space-between; padding: 5px 10px; border-bottom: 1px dashed var(--line); color: var(--sub); }
@@ -2080,9 +2080,9 @@ function renderGym() {
   });
 }
 
-/* ===== 研究所（ありさ検定） =====
-   ありさが出題し、しゅんやが答える。即時型：選んだ瞬間に正解が開く。
-   ありさは回答済みの問題にも後から補足を付け足せる。積み上がるのは正解数だけ。
+/* ===== 研究所（ありちゃん検定） =====
+   ありちゃんが出題し、しゅんやが答える。即時型：選んだ瞬間に正解が開く。
+   ありちゃんは回答済みの問題にも後から補足を付け足せる。積み上がるのは正解数だけ。
    デザインは claude-lab-design/lab-redesign.html（クロード作）を本番組み込みしたもの。 */
 var LAB_RANKS = [[0, "見習い研究員"], [1, "研究員"], [3, "専任研究員"], [5, "主任研究員"], [10, "上席研究員"], [15, "研究室長"], [25, "副所長"], [40, "所長"], [60, "彼女のプロ候補"], [100, "彼女のプロ"]];
 function labRank(correct) {
@@ -2140,7 +2140,7 @@ function renderLab() {
   var rest = qs.filter(function (q) { return q.answer && !stay[q.id]; }).sort(labByNewest);
   if (top.length) {
     var waitN = top.filter(function (q) { return !q.answer; }).length;
-    html += "<div class='lb-sec'>" + (state.me === "ari" ? "しゅんやの回答待ち" : "あたらしい問題") + (waitN ? "<span class='n'>" + waitN + "</span>" : "") + "</div>";
+    html += "<div class='lb-sec'>" + (state.me === "ari" ? "しゅんちゃんの回答待ち" : "あたらしい問題") + (waitN ? "<span class='n'>" + waitN + "</span>" : "") + "</div>";
     top.forEach(function (q) { html += labCardHtml(q, nos[q.id]); });
   }
   if (rest.length) {
@@ -2169,7 +2169,7 @@ function labIdHtml(correct, answeredN, askedN) {
   var h = "<section class='lb-id' aria-label='研究員証'>"
     + "<div class='lb-id-band'><span>ふれあい場 研究所</span><span class='r'>研究員証</span></div>"
     + "<div class='lb-id-main'><div class='lb-id-photo'>" + pixSvg(PIX_FLASK, PIX_PAL, 4) + "<i class='bub b1'></i><i class='bub b2'></i><i class='bub b3'></i></div>"
-    + "<div class='lb-id-info'><div class='lb-id-name'>研究員<b>" + esc(NAMES.shun) + "</b></div>"
+    + "<div class='lb-id-info'><div class='lb-id-name'>研究員<b>" + esc("しゅんちゃん") + "</b></div>"
     + "<div class='lb-id-rank'>" + esc(rk.name) + "</div><div class='lb-pips' title='称号のはしご'>";
   for (var i = 0; i < LAB_RANKS.length; i++) h += "<i class='" + (i < rk.idx ? "on" : i === rk.idx ? "cur" : "") + "'></i>";
   h += "</div></div></div>"
@@ -2194,7 +2194,7 @@ function labIdHtml(correct, answeredN, askedN) {
   } else {
     h += "<div class='lb-id-next'><div class='t'>いちばん上の称号に届いたよ</div></div>";
   }
-  h += "<div class='lb-id-foot'><span>ノルマなし。正解がたまるだけ。</span><button class='lb-ladder-btn' data-lb-ladder>称号のはしご " + (state.labLadder ? "▲" : "▼") + "</button></div>";
+  h += "<div class='lb-id-foot'><button class='lb-ladder-btn' data-lb-ladder>称号のはしご " + (state.labLadder ? "▲" : "▼") + "</button></div>";
   if (state.labLadder) {
     h += "<ol class='lb-ladder'>";
     LAB_RANKS.forEach(function (r, i) {
@@ -2207,7 +2207,7 @@ function labIdHtml(correct, answeredN, askedN) {
 
 function labStampHtml(ok) {
   var h = ok
-    ? "<div class='lb-stamp ok' aria-hidden='true'><b>正解</b><small>ありさ検定</small></div>"
+    ? "<div class='lb-stamp ok' aria-hidden='true'><b>正解</b><small>ありちゃん検定</small></div>"
     : "<div class='lb-stamp ng' aria-hidden='true'><b>おしい</b><small>記録ずみ</small></div>";
   if (ok) {
     var dirs = [[-34, -26], [0, -40], [34, -26], [40, 6], [26, 34], [-26, 34], [-40, 6], [14, -38]];
@@ -2225,7 +2225,7 @@ function labCardHtml(q, no) {
   var tag = a ? (a.correct ? "<span class='lb-tag ok'>せいかい</span>" : "<span class='lb-tag ng'>はずれ</span>")
     : (state.me === "ari" ? "<span class='lb-tag wait2'>回答待ち</span>" : "<span class='lb-tag'>かいとうまち</span>");
   var h = "<article class='" + cls + "' id='qc-" + esc(q.id) + "'>"
-    + "<header class='lb-head'><span class='lb-no'>No." + ("00" + (no || 0)).slice(-3) + "</span><span>" + labDay(q.day) + " ありさ出題</span>" + tag + "</header>"
+    + "<header class='lb-head'><span class='lb-no'>No." + ("00" + (no || 0)).slice(-3) + "</span><span>" + labDay(q.day) + " ありちゃん出題</span>" + tag + "</header>"
     + "<div class='lb-main'>";
   if (a) h += labStampHtml(a.correct);
   h += "<div class='lb-q'>" + esc(q.question) + "</div><div class='lb-choices'>";
@@ -2240,7 +2240,7 @@ function labCardHtml(q, no) {
     } else if (canAnswer()) {
       h += "<button class='lb-choice' data-qz-answer='" + esc(q.id) + ":" + i + "'>" + k + "</button>";
     } else {
-      /* ありさ視点：自分の出した正解だけ点線で示す（しゅんやには見えない） */
+      /* ありちゃん視点：自分の出した正解だけ点線で示す（しゅんやには見えない） */
       h += "<button class='lb-choice " + (i === q.answer_idx ? "peek" : "dim") + "' disabled>" + k + (i === q.answer_idx ? "<span class='mk'>正解</span>" : "") + "</button>";
     }
   });
@@ -2248,15 +2248,15 @@ function labCardHtml(q, no) {
   if (a) {
     h += "<div class='lb-reveal'>";
     h += a.correct
-      ? "<div class='lb-result ok'>せいかい！ ありさのこと、またひとつ分かった</div>"
+      ? "<div class='lb-result ok'>せいかい！ ありちゃんのこと、またひとつ分かった</div>"
       : "<div class='lb-result ng'>おしい！ 正解は <b>「" + esc(q.choices[q.answer_idx]) + "」</b></div>";
-    if (q.comment) h += "<div class='lb-memo'><span class='who'>ありさのひとこと</span>" + esc(q.comment) + "</div>";
+    if (q.comment) h += "<div class='lb-memo'><span class='who'>ありちゃんのひとこと</span>" + esc(q.comment) + "</div>";
     var notes = q.notes || [];
     if (notes.length) {
       h += "<div class='lb-notes'><div class='h'>あとからの補足</div>";
       notes.forEach(function (n, i) {
         var fresh = state.labNoteJust === q.id && i === notes.length - 1;
-        h += "<div class='lb-note" + (fresh ? " fresh" : "") + "'><span class='who'>" + esc(NAMES[n.who] || n.who) + "</span>" + esc(n.body) + "<span class='day'>" + labDay(n.day) + "</span></div>";
+        h += "<div class='lb-note" + (fresh ? " fresh" : "") + "'><span class='who'>" + esc(n.who === "ari" ? "ありちゃん" : n.who === "shun" ? "しゅんちゃん" : n.who) + "</span>" + esc(n.body) + "<span class='day'>" + labDay(n.day) + "</span></div>";
       });
       h += "</div>";
     }
@@ -2274,20 +2274,20 @@ function labCardHtml(q, no) {
 function labEmptyHtml(who) {
   return "<div class='lb-empty'>" + pixSvg(PIX_FLASK_EMPTY, PIX_PAL, 5)
     + (who === "shun"
-      ? "<div class='t'>まだ問題が届いていないよ</div><div class='s'>ありさが出題したら、ここに観察記録が届くよ。</div>"
-      : "<div class='t'>フラスコはまだ空っぽ</div><div class='s'>「ありさらしさ」を、上の付箋から1問だけ。<br>質問と答えだけで出せるよ。</div>")
+      ? "<div class='t'>まだ問題が届いていないよ</div><div class='s'>ありちゃんが出題したら、ここに観察記録が届くよ。</div>"
+      : "<div class='t'>フラスコはまだ空っぽ</div><div class='s'>「ありちゃんらしさ」を、上の付箋から1問だけ。<br>質問と答えだけで出せるよ。</div>")
     + "</div>";
 }
 
 /* --- 出題フォーム ---
-   誘導の考え方（2026-12-06 本人）：問題はその時の気分ではなく、ありさ自身が
+   誘導の考え方（2026-12-06 本人）：問題はその時の気分ではなく、ありちゃん自身が
    積み上げ・形作ってきたもの、譲れないもの、その人らしさが出るように。
    変わっていくのは自然で、その時は新しい問題で更新すればいい。 */
 var LAB_SEEDS = [
-  ["譲れないこと", "ありさが絶対に譲れないのは、どっち？"],
-  ["昔から変わらない", "ありさが子どもの頃から変わらないのは？"],
-  ["本気で嫌なこと", "ありさが本気で嫌なのは？"],
-  ["大事にしてること", "ありさがずっと大事にしているのは？"]
+  ["譲れないこと", "ありちゃんが絶対に譲れないのは、どっち？"],
+  ["昔から変わらない", "ありちゃんが子どもの頃から変わらないのは？"],
+  ["本気で嫌なこと", "ありちゃんが本気で嫌なのは？"],
+  ["大事にしてること", "ありちゃんがずっと大事にしているのは？"]
 ];
 function labAskHtml() {
   if (!state.labAskOpen) {
@@ -2298,14 +2298,14 @@ function labAskHtml() {
   var n = state.labChoiceCount || 3;
   var h = "<div class='lb-askcard qz-form'><div class='lb-askhead'>" + pixSvg(PIX_PENCIL, PIX_PENCIL_PAL, 2)
     + "<span>あたらしい問題</span><button class='x' id='qz-ask-close'>とじる</button></div><div class='lb-askbody'>"
-    + "<div class='lb-guide'>その時の気分より、ずっと変わらない「ありさらしさ」を問題にしてみて。譲れないこと、昔から変わらないこと。変わったところは、また新しい問題で更新すればOK。</div>"
+    + "<div class='lb-guide'>その時の気分より、ずっと変わらない「ありちゃんらしさ」を問題にしてみて。譲れないこと、昔から変わらないこと。変わったところは、また新しい問題で更新すればOK。</div>"
     + "<label class='f' for='qz-q'>しつもん</label>"
     + "<div class='lb-seeds'>";
   LAB_SEEDS.forEach(function (s) {
     h += "<button class='lb-seed' data-qz-seed='" + esc(s[1]) + "'>" + esc(s[0]) + "</button>";
   });
   h += "</div>"
-    + "<textarea id='qz-q' rows='2' maxlength='300' placeholder='例：ありさが絶対に譲れないのは、どっち？'></textarea>"
+    + "<textarea id='qz-q' rows='2' maxlength='300' placeholder='例：ありちゃんが絶対に譲れないのは、どっち？'></textarea>"
     + "<label class='f'>こたえの候補 <span class='opt'>正解の丸をタップ</span></label>";
   for (var i = 0; i < n; i++) {
     h += "<div class='lb-crow" + (i === 0 ? " is-ok" : "") + "'><label class='lb-ok' title='これを正解にする'><input type='radio' name='qz-correct' value='" + i + "'" + (i === 0 ? " checked" : "") + " aria-label='候補" + (i + 1) + "を正解にする'><span>正解</span></label>"
@@ -2420,7 +2420,7 @@ function labSubmit() {
     state.labAskOpen = false; state.labDraft = null; state.labChoiceCount = 3;
     if (r && r.id) state.labNewId = r.id;
     notifyPartner("quiz_new");
-    toast("出題したよ。しゅんやに届くよ");
+    toast("出題したよ。しゅんちゃんに届くよ");
     return loadQuiz();
   }).catch(function (e) {
     err.textContent = "出題できなかったよ：" + (e.message || e);
