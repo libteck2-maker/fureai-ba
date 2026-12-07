@@ -617,7 +617,7 @@
     </div>
   </div>
   <input type="file" id="in-cam" accept="image/*" capture="environment" style="display:none">
-  <input type="file" id="in-alb" accept="image/*" style="display:none">
+  <input type="file" id="in-alb" accept="image/*" multiple style="display:none">
   <input type="file" id="in-vid" accept="video/*" style="display:none">
 </div>
 
@@ -1821,7 +1821,7 @@ function uploadMedia(path, blob, contentType) {
    変換できなければ元のファイルをそのまま使う。 */
 function fileToJpegBlob(file) {
   function draw(src, w, h) {
-    var max = 1600;
+    var max = 1280;
     var scale = Math.min(1, max / Math.max(w, h));
     var cv = document.createElement("canvas");
     cv.width = Math.max(1, Math.round(w * scale));
@@ -1830,7 +1830,7 @@ function fileToJpegBlob(file) {
     cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, cv.width, cv.height);
     cx.drawImage(src, 0, 0, cv.width, cv.height);
     return new Promise(function (resolve) {
-      if (cv.toBlob) cv.toBlob(function (b) { resolve(b || file); }, "image/jpeg", 0.85);
+      if (cv.toBlob) cv.toBlob(function (b) { resolve(b || file); }, "image/jpeg", 0.8);
       else resolve(file);
     });
   }
@@ -1853,12 +1853,9 @@ function fileToJpegBlob(file) {
   return viaImage();
 }
 
-function uploadAndSend(file, kind) {
-  if (!file) return;
-  if (kind === "video" && file.size > 50 * 1024 * 1024) { toast("動画は50MBまでだよ"); return; }
-  toast("送ってるよ…");
+/* 1ファイルをストレージへ送ってメッセージとして記録する（トーストや再読込はしない） */
+function sendMediaFile(file, kind) {
   var rand = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.floor(Math.random() * 1e9));
-  var stage = kind === "photo" ? "写真の送信" : "動画の送信";
   var prep;
   if (kind === "photo") {
     prep = fileToJpegBlob(file).then(function (blob) {
@@ -1873,17 +1870,52 @@ function uploadAndSend(file, kind) {
     var vext = vname.indexOf(".") >= 0 ? (vname.split(".").pop().replace(/[^a-z0-9]/g, "") || "mp4") : "mp4";
     prep = Promise.resolve({ blob: file, path: state.me + "/" + rand + "." + vext, ctype: file.type || "video/mp4" });
   }
-  prep.then(function (p) {
+  return prep.then(function (p) {
     return uploadMedia(p.path, p.blob, p.ctype).then(function () { return p.path; });
   }).then(function (path) {
-    stage = "記録";
     return rpc("fa_send_message", { p_sender: state.me, p_kind: kind, p_body: null, p_media_path: path });
-  }).then(function () {
+  });
+}
+
+function uploadAndSend(file, kind) {
+  if (!file) return;
+  if (kind === "video" && file.size > 50 * 1024 * 1024) { toast("動画は50MBまでだよ"); return; }
+  toast("送ってるよ…");
+  sendMediaFile(file, kind).then(function () {
     toast("送ったよ");
     notifyPartner(kind, null);
     state.talkForceBottom = true;
     loadAll().catch(function () {});
-  }).catch(function () { toast("送れなかった（" + stage + "）"); });
+  }).catch(function () { toast("送れなかった…もう一度ためしてね"); });
+}
+
+/* アルバムから複数枚をまとめて送る。1枚ずつ順番に送り、進み具合を表示。
+   再読込と相手への通知は最後に1回だけ（枚数分くり返さない）。 */
+function uploadAndSendMany(files) {
+  var list = Array.prototype.slice.call(files || []).filter(function (f) { return f; });
+  if (!list.length) return;
+  var MAXN = 10;
+  if (list.length > MAXN) list = list.slice(0, MAXN);
+  var total = list.length, done = 0, failed = 0;
+  toast("送ってるよ…（0/" + total + "枚）");
+  var chain = Promise.resolve();
+  list.forEach(function (f) {
+    chain = chain.then(function () {
+      return sendMediaFile(f, "photo").then(function () { done++; }, function () { failed++; }).then(function () {
+        toast("送ってるよ…（" + (done + failed) + "/" + total + "枚）");
+      });
+    });
+  });
+  chain.then(function () {
+    if (done > 0) {
+      notifyPartner("photo", null);
+      state.talkForceBottom = true;
+      loadAll().catch(function () {});
+    }
+    if (failed === 0) toast(done + "枚送ったよ");
+    else if (done === 0) toast("送れなかった…もう一度ためしてね");
+    else toast(done + "枚送ったよ（" + failed + "枚は送れなかった）");
+  });
 }
 
 /* ===== 日記 ===== */
@@ -3069,6 +3101,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-07", text: "トークで写真をまとめて送れるようになったよ。アルバムから何枚か選ぶと、順番に全部送れるよ（1回に10枚まで）。写真自体も少し軽くしたので、送るのが速くなったよ" },
   { date: "2026-12-06", text: "研究所の「正解を直す」の保存ボタンが見えなくなっていたのを直したよ。大きな緑の「この正解で保存する」ボタンになったよ。ついでに6か月の家の「記録してスタンプ」ボタンも同じ理由で薄くなっていたので直したよ" },
   { date: "2026-12-06", text: "研究所で「答え直す」ができるようになったよ。しゅんちゃん側の答えたカードから選び直せて、記録（○×と正解数）も書き換わるよ" },
   { date: "2026-12-06", text: "研究所で「正解を直す」ができるようになったよ。出題したあとに正解の指定を間違えても、ありちゃん側のカードから選び直せる。しゅんちゃんが答えたあとでも、○×の判定と正解数は自動で付け直されるよ" },
@@ -3233,7 +3266,7 @@ $("btn-cam").addEventListener("click", function () { $("in-cam").click(); });
 $("btn-alb").addEventListener("click", function () { $("in-alb").click(); });
 $("btn-vid").addEventListener("click", function () { $("in-vid").click(); });
 $("in-cam").addEventListener("change", function () { uploadAndSend($("in-cam").files[0], "photo"); $("in-cam").value = ""; });
-$("in-alb").addEventListener("change", function () { uploadAndSend($("in-alb").files[0], "photo"); $("in-alb").value = ""; });
+$("in-alb").addEventListener("change", function () { uploadAndSendMany($("in-alb").files); $("in-alb").value = ""; });
 $("in-vid").addEventListener("change", function () { uploadAndSend($("in-vid").files[0], "video"); $("in-vid").value = ""; });
 $("gym-file").addEventListener("change", function () { gymUploadChunked($("gym-file").files[0]); $("gym-file").value = ""; });
 $("popup").addEventListener("click", function (e) { if (e.target === $("popup")) $("popup").classList.remove("on"); });
