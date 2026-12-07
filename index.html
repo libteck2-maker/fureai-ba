@@ -115,6 +115,15 @@
   .rt-cancel { width: 100%; padding: 9px 0; border-radius: 10px; border: 2px solid var(--ink); background: #fff; cursor: pointer; font-weight: 700; font-family: inherit; }
   #rally-in { width: 100%; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 10px; padding: 10px; font-size: 15px; font-family: inherit; background: #fff; min-height: 56px; resize: vertical; }
   .rally-min { font-size: 12px; font-weight: 800; color: #b3543f; margin: 6px 0; }
+  .rtotal-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+  .rtotal-who { font-weight: 900; font-size: 13px; }
+  .rtotal-sum { font-size: 16px; font-weight: 900; }
+  .rtotal-today { margin-left: auto; font-size: 12px; color: #8a7a5c; font-weight: 700; }
+  .rex-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  .rex-row button { padding: 8px 14px; font-size: 14px; font-weight: 800; border-radius: 99px; border: 2px solid var(--ink); background: #eafaf1; cursor: pointer; font-family: inherit; }
+  .rex-row button.rex-clear { background: #fff; color: #b3543f; }
+  .rex-label { font-size: 12px; font-weight: 800; color: #5c5342; }
+  .radd-note { font-size: 12px; color: #8a7a5c; margin: 0 0 4px; }
   #rally-save { width: 100%; margin-top: 8px; padding: 12px 0; font-size: 16px; font-weight: 900; border-radius: 12px; border: 2px solid var(--ink); background: var(--accent); color: #fff; cursor: pointer; font-family: inherit; }
   .axis-note { font-size: 12px; color: #7a7a5f; margin: -4px 0 4px; }
   .axis-row { padding: 8px 0 4px; border-top: 1px dashed rgba(46,36,24,.25); }
@@ -2893,6 +2902,7 @@ function renderPlaza() {
 var RALLY_START = "2026-12-01";
 var RALLY_DAYS = 182; /* 12/1〜5/31 */
 var rallyMinutes = 0;      /* 終わったタイマーの分数（次の記録に付く） */
+var rallyExtra = 0;        /* 自己申告の追加分（次の記録に上乗せ） */
 var rallyEndedId = null;   /* 終了扱いにしたタイマーのID */
 var rallyClearInput = false; /* 記録が成功したら入力欄を空にする（再描画の引き継ぎを止める） */
 var axisEditing = false; /* 軸の編集中は軸カードを再描画しない */
@@ -2916,6 +2926,7 @@ function ensureRallyVideo() {
     if (p && p.catch) p.catch(function () {});
   }
 }
+function rallyFmtMin(m) { var h = Math.floor(m / 60), r = m % 60; return h > 0 ? (r > 0 ? h + "時間" + r + "分" : h + "時間") : r + "分"; }
 function rallyGrade(minutes) { return minutes >= 30 ? 3 : minutes >= 10 ? 2 : 1; }
 function rallyGradeName(g) { return g >= 3 ? "はなまる" : g >= 2 ? "よくできた" : "まる"; }
 function rallySheetHtml(who, filled, today) {
@@ -3011,10 +3022,10 @@ function renderRally() {
     timerHtml = '<div class="rt-count" id="rally-count">' + mm + ":" + (ss < 10 ? "0" : "") + ss + "</div>" +
       '<button class="rt-cancel" id="rally-cancel">やめる</button>';
   } else if (t && t.ends_ms <= now) {
-    if (rallyEndedId !== t.id) { rallyEndedId = t.id; rallyMinutes = t.minutes; }
+    if (rallyEndedId !== t.id) { rallyEndedId = t.id; rallyMinutes = t.minutes; rallyExtra = 0; }
     timerHtml = '<div class="rt-ended">⏰ ' + t.minutes + '分、終わったよ！おつかれさま</div>';
   } else if (pend && pend.ends_ms <= now) {
-    if (rallyEndedId !== pend.id) { rallyEndedId = pend.id; rallyMinutes = pend.minutes; }
+    if (rallyEndedId !== pend.id) { rallyEndedId = pend.id; rallyMinutes = pend.minutes; rallyExtra = 0; }
     timerHtml = '<div class="rt-ended">⏰ ' + pend.minutes + '分、終わったよ！おつかれさま</div>';
   } else if (pend && pend.ends_ms > now) {
     var remain2 = Math.max(0, Math.ceil((pend.ends_ms - now) / 1000));
@@ -3026,10 +3037,35 @@ function renderRally() {
       '<button data-rt="10">10分</button><button data-rt="30">30分</button><button data-rt="60">1時間</button></div>';
   }
   /* 記録 */
-  var minHtml = rallyMinutes > 0 ? '<div class="rally-min">⏱ ' + rallyMinutes + "分のタイマーでやったことにして記録するよ</div>" : "";
-  var logHtml = '<div class="rally-card"><h3>やったことを記録</h3>' + minHtml +
+  var totalMin = rallyMinutes + rallyExtra;
+  var minHtml = "";
+  if (totalMin > 0) {
+    minHtml = '<div class="rally-min">⏱ ' +
+      (rallyMinutes > 0 ? "タイマー" + rallyMinutes + "分" : "") +
+      (rallyMinutes > 0 && rallyExtra > 0 ? "＋" : "") +
+      (rallyExtra > 0 ? "自己申告" + rallyExtra + "分" : "") +
+      " ＝ " + totalMin + "分で記録するよ</div>";
+  }
+  var rexHtml = '<div class="rex-row"><span class="rex-label">もっとやった分（自己申告）</span>' +
+    '<button data-rex="10">+10分</button><button data-rex="30">+30分</button>' +
+    (rallyExtra > 0 ? '<button data-rex="0" class="rex-clear">やめる</button>' : "") + "</div>";
+  var logHtml = '<div class="rally-card"><h3>やったことを記録</h3>' + minHtml + rexHtml +
     '<textarea id="rally-in" placeholder="なにをやった？"></textarea>' +
     '<button id="rally-save">記録してスタンプ</button></div>';
+  /* 時間だけ足す（自己申告） */
+  var addHtml = '<div class="rally-card"><h3>時間だけ足す（自己申告）</h3>' +
+    '<p class="radd-note">タイマーなしでやった分を、今日に足すよ</p>' +
+    '<div class="rex-row"><button data-radd="10">+10分</button><button data-radd="30">+30分</button><button data-radd="60">+1時間</button></div></div>';
+  /* 積み上げ合計 */
+  var grand = { shun: 0, ari: 0 };
+  Object.keys(totals).forEach(function (who) {
+    Object.keys(totals[who]).forEach(function (day) { grand[who] += totals[who][day]; });
+  });
+  var totalHtml = '<div class="rally-card"><h3>積み上げ</h3>' + ["shun", "ari"].map(function (who) {
+    return '<div class="rtotal-row"><span class="rtotal-who">' + NAMES[who] + '</span>' +
+      '<span class="rtotal-sum">合計 ' + rallyFmtMin(grand[who]) + '</span>' +
+      '<span class="rtotal-today">今日 ' + (totals[who][today] || 0) + "分</span></div>";
+  }).join("") + "</div>";
   /* 履歴（新しい順） */
   var hist = entries.slice().reverse().map(function (e) {
     var md = e.day.slice(5).replace("-", "/");
@@ -3040,8 +3076,10 @@ function renderRally() {
       '<span class="rh-body">' + esc(e.body) + "</span></div>";
   }).join("");
   body.innerHTML =
+    totalHtml +
     '<div class="rally-card"><h3>タイマー</h3>' + timerHtml + "</div>" +
     logHtml +
+    addHtml +
     '<div class="rally-sheets">' + rallySheetHtml("shun", filledBy.shun, today) + rallySheetHtml("ari", filledBy.ari, today) + "</div>" +
     '<div class="rally-legend"><span class="li"><span class="lg"><span class="st st1"></span></span>まる</span><span class="li"><span class="lg"><span class="st st2"></span></span>よくできた（1日の合計10分〜）</span><span class="li"><span class="lg"><span class="st st3"></span></span>はなまる（1日の合計30分〜）</span></div>' +
     '<div class="rally-card rally-hist"><h3>やってきたこと</h3>' + (hist || '<div class="empty">まだ記録がないよ</div>') + "</div>";
@@ -3054,6 +3092,16 @@ function renderRally() {
   if (cancel) cancel.addEventListener("click", rallyCancelTimer);
   var save = $("rally-save");
   if (save) save.addEventListener("click", rallySaveLog);
+  body.querySelectorAll("[data-rex]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var n = parseInt(b.getAttribute("data-rex"), 10);
+      rallyExtra = n === 0 ? 0 : rallyExtra + n;
+      renderRally();
+    });
+  });
+  body.querySelectorAll("[data-radd]").forEach(function (b) {
+    b.addEventListener("click", function () { rallyAddOnly(parseInt(b.getAttribute("data-radd"), 10)); });
+  });
 }
 function rallyStartTimer(min) {
   rpc("fa_timer_start", { p_secret: state.secret, p_who: state.me, p_minutes: min })
@@ -3070,14 +3118,19 @@ function rallySaveLog() {
   var ta = $("rally-in");
   var v = ta ? ta.value.trim() : "";
   if (!v) { toast("やったことを書いてね"); return; }
-  var min = rallyMinutes;
+  var min = rallyMinutes + rallyExtra;
   rpc("fa_rally_add", { p_secret: state.secret, p_who: state.me, p_body: v, p_minutes: min })
     .then(function () {
-      rallyMinutes = 0; rallyEndedId = null; rallyClearInput = true; rallyPendingSet(null);
+      rallyMinutes = 0; rallyExtra = 0; rallyEndedId = null; rallyClearInput = true; rallyPendingSet(null);
       toast("スタンプ押したよ！");
       return loadAll();
     })
     .catch(function () { toast("記録できなかった…もう一度ためしてね"); });
+}
+function rallyAddOnly(min) {
+  rpc("fa_rally_add", { p_secret: state.secret, p_who: state.me, p_body: "自己申告", p_minutes: min })
+    .then(function () { toast(min + "分、今日に足したよ"); return loadAll(); })
+    .catch(function () { toast("足せなかった…もう一度ためしてね"); });
 }
 /* 1秒ごと：ラリー画面でタイマー表示を進める */
 setInterval(function () {
@@ -3101,6 +3154,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-07", text: "6か月の家で、2人の積み上げ時間（合計）が見えるようになったよ。タイマーより長くがんばれた日は、記録のときに「+10分」「+30分」を足せるよ。タイマーなしの日も「時間だけ足す」で自己申告できるよ" },
   { date: "2026-12-07", text: "トークで写真をまとめて送れるようになったよ。アルバムから何枚か選ぶと、順番に全部送れるよ（1回に10枚まで）。写真自体も少し軽くしたので、送るのが速くなったよ" },
   { date: "2026-12-06", text: "研究所の「正解を直す」の保存ボタンが見えなくなっていたのを直したよ。大きな緑の「この正解で保存する」ボタンになったよ。ついでに6か月の家の「記録してスタンプ」ボタンも同じ理由で薄くなっていたので直したよ" },
   { date: "2026-12-06", text: "研究所で「答え直す」ができるようになったよ。しゅんちゃん側の答えたカードから選び直せて、記録（○×と正解数）も書き換わるよ" },
