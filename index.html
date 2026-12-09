@@ -1276,8 +1276,13 @@ function notifyPartner(type, text) {
 function growMsgIn() {
   var ta = $("msg-in");
   if (!ta) return;
+  // 入力欄が伸びると一覧の見える高さが減る。一番下を見ていた時は
+  // 伸びたぶんも一番下に合わせ直し、最新から浮かないようにする。
+  var l = $("talklist");
+  var atBottom = l && (l.scrollHeight - l.scrollTop - l.clientHeight < 40);
   ta.style.height = "auto";
   ta.style.height = ta.scrollHeight + "px";
+  if (atBottom && state.screen === "talk") l.scrollTop = l.scrollHeight;
 }
 
 function loadAll() {
@@ -1557,6 +1562,11 @@ function show(name) {
   window.scrollTo(0, 0);
   if (name === "talk") {
     ensureMediaUrls();
+    // 開いてから3秒は「一番下に張り付く」時間にする。写真は読み込みが
+    // 終わるまで高さが決まらず、開いた直後の scrollHeight は本当の
+    // 一番下ではないため、読み込みのたびに下へ合わせ直す（renderTalk内の
+    // adjust がこの印を見る）。自分でスクロールしたら印は消える。
+    state.talkPinUntil = Date.now() + 3000;
     var toBottom = function () { var l = $("talklist"); if (l && state.screen === "talk") l.scrollTop = l.scrollHeight; };
     requestAnimationFrame(toBottom);
     setTimeout(toBottom, 350);
@@ -2112,13 +2122,31 @@ function renderTalk() {
   $("btn-vid").disabled = !!lock;
   $("btn-photoreq").disabled = !!rs;
 
+  // 中身が前回の描画から変わっていなければ、一覧は作り直さない。
+  // 作り直すとスクロール位置が一瞬トップ（過去）へ戻り、写真の読み込みに
+  // 合わせて下へ流れていく見え方になる。アプリに戻った時の自動再取得や
+  // 入力に伴う再描画で、読んでいる位置が飛ぶ主因はこれだった。
+  var allMsgs0 = d.messages || [];
+  var resolvedMedia = 0, failedMedia = 0;
+  allMsgs0.forEach(function (m) {
+    if (!m.media_path) return;
+    if (state.mediaUrls[m.media_path]) resolvedMedia++;
+    if (state.mediaFailed[m.media_path]) failedMedia++;
+  });
+  var lastMsg0 = allMsgs0[allMsgs0.length - 1];
+  var talkSig = [allMsgs0.length, lastMsg0 ? lastMsg0.id : "", (d.comments || []).length,
+    resolvedMedia, failedMedia, state.talkShown || 60, state.me].join("|");
+  if (state._talkSig === talkSig && $("talklist").firstChild) return;
+  state._talkSig = talkSig;
+
   var list = $("talklist");
   // 再描画で表示位置が飛ばないよう、直前のスクロール状態を記録しておく。
   // 一番下付近を見ていたとき（と自分の送信直後）だけ一番下へ合わせ、
   // 履歴を読んでいる途中なら位置をそのまま保つ（写真の読み込みで
   // ずれた分は、この後の読み込み時調整で補正する）。
   var prevH = list.scrollHeight, prevT = list.scrollTop, prevC = list.clientHeight;
-  var stick = !!state.talkForceBottom || !list.firstChild || (prevH - prevT - prevC < 160);
+  var stick = !!state.talkForceBottom || !list.firstChild || (prevH - prevT - prevC < 160)
+    || (state.talkPinUntil && Date.now() < state.talkPinUntil);
   state.talkForceBottom = false;
   // 履歴閲覧中は、いま見えている先頭のメッセージを目印（アンカー）にしておき、
   // 再描画後も同じメッセージが同じ位置に来るよう合わせる。
@@ -2200,7 +2228,8 @@ function renderTalk() {
   list.querySelectorAll("img, video").forEach(function (el) {
     var adjust = function () {
       if (state.screen !== "talk") return;
-      if (stick && !list._faUserMoved) { list.scrollTop = list.scrollHeight; return; }
+      var pin = state.talkPinUntil && Date.now() < state.talkPinUntil;
+      if ((stick || pin) && !list._faUserMoved) { list.scrollTop = list.scrollHeight; return; }
       realign();
     };
     if (el.tagName === "IMG") {
@@ -4483,6 +4512,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "トークを開いた時や、文字を打った時に、表示が過去の話へ飛んでしまうのを直したよ。中身が変わっていない時は一覧を作り直さないようにして、開いた直後は写真の読み込みが終わるまで一番下に合わせ続けるようにしたよ" },
   { date: "2026-12-09", text: "ホーム画面のアイコンに、新着の件数の数字が出るようになったよ。相手の新しい動きの数だけ増えて、アプリを開いて見ると減っていくよ。数字はホーム画面に追加したアプリのアイコンに出るので、まだ追加していない場合は「ホーム画面に追加」してね" },
   { date: "2026-12-09", text: "新しい建物「習慣の部屋」ができたよ（世界マップの研究所の右隣／メニューからも入れるよ）。二人それぞれ、習慣にしたいことを鉢にまいて、毎日の水やりで育てる場所。1日あいたら没になって、押し花として標本帳に残るよ。記録がない日は次に開いた時に「やった？」と聞くから、押し忘れても大丈夫。7日・21日…の節目には「何か変わった？」を書ける葉っぱがつくよ。ジムや6か月の家とつなげて、自動で水やりされる鉢も作れるよ" },
   { date: "2026-12-09", text: "相手の新しい動きがあると、せかいの建物とメニューに赤い「新」のしるしが付くようになったよ。トーク・ジム・6か月の家・研究所・しゃしん・やりたいこと広場が対象で、自分の写真や動画への相手のコメントでも付くよ。その場所を開くと、しるしは消えるよ" },
@@ -4615,8 +4645,8 @@ $("btn-reload").addEventListener("click", function () {
 $("fab").addEventListener("click", function () { show("talk"); setTimeout(function () { $("msg-in").focus(); }, 60); });
 $("btn-send").addEventListener("click", sendText);
 /* 本人が自分でスクロールし始めたら、写真の読み込みに合わせた自動追随を止めるための印 */
-$("talklist").addEventListener("wheel", function () { $("talklist")._faUserMoved = true; });
-$("talklist").addEventListener("touchmove", function () { $("talklist")._faUserMoved = true; });
+$("talklist").addEventListener("wheel", function () { $("talklist")._faUserMoved = true; state.talkPinUntil = 0; });
+$("talklist").addEventListener("touchmove", function () { $("talklist")._faUserMoved = true; state.talkPinUntil = 0; });
 $("wish-add").addEventListener("click", function () {
   var t = $("wish-in").value.trim();
   if (!t) { toast("やりたいことを書いてね"); return; }
