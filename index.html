@@ -229,7 +229,7 @@
   .photogrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; border: 3px solid #20303c; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   .gymadd { width: 100%; padding: 14px; font-size: 17px; margin-bottom: 12px; }
   /* ===== 研究所（ありさ検定・刷新版） ===== */
-  :root { --ink: #20303c; --cream: #fffdf4; --paper: #fff6dc; --g: #0e7a3d; --g2: #0a6531; --g3: #063f1e; --yel: #ffe98a; --sub: #7a7a5f; --brown: #6b4423; --line: #d8c491; --okbg: #bfe3a8; --ngbg: #ffd9e8; --stamp: #d23a2a; --blue: #2f5fb3; --memo: #fff3b0; --green: #0e7a3d; --accent: #0e7a3d; --card: #fffdf4; }
+  :root { --ink: #20303c; --cream: #fffdf4; --paper: #fff6dc; --g: #0e7a3d; --g2: #0a6531; --g3: #063f1e; --yel: #ffe98a; --sub: #7a7a5f; --brown: #6b4423; --line: #d8c491; --okbg: #bfe3a8; --ngbg: #ffd9e8; --stamp: #d23a2a; --blue: #2f5fb3; --memo: #fff3b0; --green: #0e7a3d; --accent: #0e7a3d; --card: #fffdf4; --wood: #b07a45; --wood-lt: #d39b62; --wood-dk: #6b4423; --pressed-bg: #fbf6e6; --leaf: #5cbf4a; }
 
   /* --- 研究員証（称号エリア） --- */
   .lb-id { background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); margin-bottom: 14px; overflow: hidden; }
@@ -572,6 +572,283 @@
   #game .topbar .ttl { display: none; }
   #game .topbar button { pointer-events: auto; }
   #game .body-pad { padding: 0; overflow: hidden; }
+
+  /* ===== 習慣の部屋 ===== */
+  .hb-sec { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--g2); margin: 18px 2px 10px; }
+  .hb-sec::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--g); box-shadow: 2px 2px 0 var(--g3); }
+  .hb-sec::after { content: ""; flex: 1; border-top: 2px dotted #c9bb93; }
+  .hb-sec .tag { order: 2; font-size: 11px; color: var(--brown); background: var(--cream); border: 2px solid var(--ink); border-radius: 10px; padding: 0 8px; }
+  .hb-sec.first { margin-top: 4px; }
+
+  .hb-rmday { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 2px 10px; font-size: 12px; color: var(--brown); }
+  .hb-rmday b { font-size: 15px; color: var(--ink); }
+
+  /* きのうの確認（付箋） */
+  .hb-asknote { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--memo); border: 3px solid var(--ink); border-radius: 4px; padding: 10px 12px; margin: 4px 0 14px; box-shadow: 0 3px 0 var(--ink); transform: rotate(-.5deg); font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .hb-asknote::before { content: ""; position: absolute; top: -9px; left: 26px; width: 50px; height: 14px; background: rgba(184,233,134,.85); border: 1px solid rgba(32,48,60,.25); transform: rotate(-3deg); }
+  .hb-asknote:active { transform: rotate(-.5deg) translateY(3px); box-shadow: none; }
+  .hb-asknote b { display: block; font-size: 15px; }
+  .hb-asknote small { display: block; font-size: 11px; color: var(--brown); margin-top: 2px; }
+  .hb-asknote .go { margin-left: auto; flex: none; background: var(--g); color: #fff6c9; border: 2px solid var(--g3); border-radius: 4px; padding: 5px 9px; font-size: 12px; }
+
+  /* 窓辺（自分の鉢） */
+  .hb-sill { background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); overflow: hidden; }
+  .hb-sillband { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(var(--g), var(--g2)); color: #fff6c9; font-size: 11px; padding: 5px 10px; border-bottom: 3px solid var(--g3); letter-spacing: .06em; }
+  .hb-sillband .r { color: var(--yel); }
+  .hb-sillwin { position: relative; height: 34px; background: linear-gradient(#eef4f6, #f6f3e4); border-bottom: 2px dashed var(--line); }
+  .hb-sillwin::before, .hb-sillwin::after { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--line); }
+  .hb-sillwin::before { left: 33%; }
+  .hb-sillwin::after { left: 66%; }
+  .hb-sillwin i { position: absolute; right: 16px; top: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--yel); box-shadow: 0 0 0 4px rgba(255,233,138,.45); }
+  .hb-sillwin span { position: absolute; left: 12px; top: 9px; font-size: 11px; color: var(--sub); }
+  .hb-shelf { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 8px 0; }
+  .hb-shelf::after { content: ""; grid-column: 1 / -1; height: 12px; margin: 0 -8px; background: linear-gradient(var(--wood-lt) 0 3px, var(--wood) 3px 9px, var(--wood-dk) 9px); border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+
+  .hb-pot { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 0 4px; text-align: center; min-width: 0; }
+  .hb-pot .hb-plant { width: 116px; height: 135px; margin-bottom: -2px; }
+  .hb-pot.is-new .hb-plant { animation: hb-potdrop .6s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes hb-potdrop { from { opacity: 0; transform: translateY(-16px); } }
+  .hb-pot.grew .hb-plant { animation: hb-potgrow .55s ease-out; transform-origin: 50% 100%; }
+  @keyframes hb-potgrow { 0% { transform: scale(1); } 40% { transform: scale(1.08, .94); } 70% { transform: scale(.97, 1.05); } 100% { transform: scale(1); } }
+  .hb-pottag { position: relative; pointer-events: none; display: block; width: 100%; max-width: 150px; background: var(--paper); border: 2px solid var(--ink); border-radius: 3px; padding: 6px 6px 5px; margin-top: 6px; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  .hb-pottag::before { content: ""; position: absolute; top: -7px; left: 50%; width: 2px; height: 7px; background: var(--ink); }
+  .hb-pottag .nm { display: block; font-size: 13px; line-height: 1.35; word-break: break-word; }
+  .hb-pottag .st { display: block; font-size: 11px; color: var(--g2); margin-top: 2px; }
+  .hb-pottag .st small { color: var(--sub); font-size: 10px; margin-left: 4px; }
+  .hb-pottag .again { display: inline-block; font-size: 10px; color: var(--brown); border: 1px solid var(--brown); border-radius: 8px; padding: 0 5px; margin-top: 3px; }
+  .hb-potopen { position: absolute; inset: 0 0 40px; background: none; border: none; cursor: pointer; }
+  .hb-potopen:focus-visible { outline: 3px solid var(--yel); }
+
+  .hb-today { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; max-width: 150px; min-height: 34px; margin-top: 6px; font-size: 12px; border-radius: 4px; font-family: inherit; font-weight: 700; }
+  .hb-today svg { flex: none; }
+  .hb-today.done { color: var(--blue); }
+  .hb-today.wait { color: var(--sub); border: 2px dashed var(--line); }
+  .hb-today.linked { opacity: .35; }
+  .hb-today.ask { color: var(--brown); border: 2px dashed var(--brown); background: var(--memo); cursor: pointer; }
+  .hb-today.tap { background: var(--cream); color: var(--g2); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font-size: 13px; cursor: pointer; }
+  .hb-today.tap:active { transform: translateY(3px); box-shadow: none; }
+  .hb-today.tap .dot { width: 9px; height: 12px; border: 2px dashed var(--blue); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+
+  .hb-sillfoot { font-size: 11px; color: var(--sub); text-align: center; padding: 8px 10px 9px; background: var(--paper); line-height: 1.5; }
+  .hb-empty { font-size: 12px; color: var(--sub); text-align: center; padding: 16px 10px 6px; line-height: 1.6; }
+
+  /* 入口（種袋・標本帳） */
+  .hb-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .hb-door { position: relative; display: flex; align-items: center; gap: 8px; text-align: left; border: 3px solid var(--ink); border-radius: 4px; padding: 10px 10px; box-shadow: 0 3px 0 var(--ink); min-height: 70px; font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .hb-door:active { transform: translateY(3px); box-shadow: none; }
+  .hb-door b { display: block; font-size: 15px; }
+  .hb-door small { display: block; font-size: 10px; margin-top: 2px; line-height: 1.4; }
+  .hb-door.seed { background: var(--memo); }
+  .hb-door.seed small { color: var(--brown); }
+  .hb-door.book { background: #8a5a32; color: #fff6c9; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 5px); }
+  .hb-door.book small { color: #f3dcb0; }
+  .hb-door .cnt { position: absolute; top: -9px; right: 8px; background: var(--cream); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; font-size: 11px; padding: 0 7px; }
+
+  /* 相手の窓辺 */
+  .hb-peer { background: var(--paper); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); overflow: hidden; }
+  .hb-peerrow { display: flex; gap: 4px; overflow-x: auto; padding: 8px 8px 0; scrollbar-width: none; }
+  .hb-peerrow::-webkit-scrollbar { display: none; }
+  .hb-peer .hb-pot { flex: none; width: 104px; }
+  .hb-peer .hb-pot .hb-plant { width: 84px; height: 98px; }
+  .hb-peer .hb-pottag { padding: 4px 4px; }
+  .hb-peer .hb-pottag .nm { font-size: 12px; }
+  .hb-peer .hb-today { min-height: 24px; font-size: 11px; margin-top: 4px; }
+  .hb-peerplank { height: 10px; background: linear-gradient(var(--wood-lt) 0 3px, var(--wood) 3px 7px, var(--wood-dk) 7px); border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin-top: -2px; }
+  .hb-peernews { list-style: none; padding: 6px 10px 10px; background: var(--cream); }
+  .hb-peernews li { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.5; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .hb-peernews li:last-child { border-bottom: none; }
+  .hb-peernews .d { flex: none; color: var(--sub); font-size: 10px; padding-top: 2px; width: 30px; }
+  .hb-peernews .t { flex: 1; min-width: 0; }
+  .hb-peernews .t q { display: block; quotes: "「" "」"; color: var(--g2); margin-top: 2px; }
+  .hb-peernews svg { flex: none; margin-top: 2px; }
+
+  /* 畳んだ欄 */
+  .hb-folds { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .hb-foldh { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; text-align: left; background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; padding: 6px 10px; box-shadow: 0 2px 0 rgba(0,0,0,.12); font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .hb-foldh:active { transform: translateY(2px); box-shadow: none; }
+  .hb-foldh svg { flex: none; }
+  .hb-foldh b { display: block; font-size: 13px; }
+  .hb-foldh small { display: block; font-size: 10px; color: var(--sub); margin-top: 1px; }
+  .hb-foldh .chev { margin-left: auto; flex: none; font-size: 11px; color: var(--g2); }
+  .hb-foldh.open { background: var(--cream); }
+  .hb-foldbody { margin-bottom: 6px; }
+
+  /* 根づいた木（いい習慣） */
+  .hb-trees { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hb-tree { background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); text-align: center; padding: 8px 6px 9px; background-image: linear-gradient(transparent 76%, #eef7e0 76%); }
+  .hb-tree svg { margin: 0 auto; }
+  .hb-tree .who { font-size: 10px; color: var(--brown); margin-top: 4px; }
+  .hb-tree .nm { font-size: 13px; margin-top: 1px; line-height: 1.35; }
+  .hb-tree .ct { font-size: 11px; color: var(--g2); margin-top: 3px; }
+  .hb-treesfoot { font-size: 11px; color: var(--sub); text-align: center; margin-top: 8px; }
+
+  /* ===== 鉢の詳細 ===== */
+  .hb-dthero { position: relative; background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); overflow: hidden; }
+  .hb-dthero .hb-sillwin { height: 52px; }
+  .hb-dtwrap { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 10px; margin-top: -30px; }
+  .hb-dtwrap .hb-plant { width: 190px; height: 222px; }
+  .hb-dtplank { height: 12px; background: linear-gradient(var(--wood-lt) 0 3px, var(--wood) 3px 9px, var(--wood-dk) 9px); border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin-top: -4px; }
+  .hb-dtinfo { padding: 10px 12px 12px; text-align: center; }
+  .hb-dtwho { font-size: 11px; color: var(--brown); }
+  .hb-dtstage { font-size: 26px; color: var(--g2); line-height: 1.2; margin: 2px 0 4px; }
+  .hb-dtmeta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 11px; color: var(--sub); }
+  .hb-dtmeta span { border: 2px solid var(--line); border-radius: 10px; padding: 1px 8px; background: var(--paper); }
+  .hb-dtmeta span.d { color: var(--ink); }
+  .hb-dtlook { position: absolute; top: 60px; right: 10px; transform: rotate(8deg); border: 3px solid var(--blue); color: var(--blue); border-radius: 4px; padding: 2px 8px; font-size: 13px; background: rgba(255,253,244,.8); filter: url(#hb-ink); }
+  .hb-dttoday { display: flex; justify-content: center; padding: 0 12px 12px; }
+  .hb-dttoday .hb-today { max-width: 220px; }
+
+  .hb-road { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; padding: 8px 4px 6px; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .hb-road div { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: var(--sub); opacity: .55; }
+  .hb-road div svg { width: 40px; height: 47px; }
+  .hb-road div b { font-size: 10px; color: var(--ink); margin-top: 2px; white-space: nowrap; }
+  .hb-road div.got { opacity: 1; }
+  .hb-road div.cur { opacity: 1; }
+  .hb-road div.cur b { background: var(--yel); border: 2px solid var(--ink); border-radius: 8px; padding: 0 4px; }
+  .hb-road div.next { opacity: .85; }
+  .hb-road div.next svg { filter: grayscale(.7); }
+
+  /* 節目カード */
+  .hb-ms { position: relative; background: #f1f9e6; border: 3px solid var(--g3); border-radius: 4px 30px 4px 30px; padding: 14px 14px 12px; margin: 16px 0 4px; box-shadow: 0 4px 0 var(--g3); }
+  .hb-ms.just { animation: hb-msin .6s cubic-bezier(.2,.8,.3,1.2); }
+  @keyframes hb-msin { from { opacity: 0; transform: translateY(-10px) rotate(-2deg); } }
+  .hb-mshead { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--g2); }
+  .hb-mshead .n { background: var(--g); color: #fff6c9; border-radius: 10px; padding: 0 8px; }
+  .hb-msq { font-size: 20px; line-height: 1.45; margin: 8px 0 10px; }
+  .hb-ms textarea { width: 100%; border: 2px solid var(--ink); border-radius: 4px; padding: 10px; font-size: 16px; line-height: 1.45; background: #fff; resize: none; font-family: inherit; font-weight: 700; color: var(--ink); }
+  .hb-ms textarea:focus { outline: 3px solid var(--yel); }
+  .hb-mshint { font-size: 11px; color: var(--sub); margin: 6px 0 10px; line-height: 1.5; }
+  .hb-msfoot { display: flex; gap: 8px; align-items: center; }
+  .hb-msfoot .later { flex: none; background: none; border: none; font-size: 12px; color: var(--sub); text-decoration: underline dotted; padding: 8px 6px; font-family: inherit; font-weight: 700; cursor: pointer; }
+  .hb-msfoot .bigbtn { flex: 1; }
+  .hb-ms.err textarea { animation: hb-shake .35s; border-color: var(--stamp); }
+  @keyframes hb-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-2px); } }
+
+  /* 毎日のつる */
+  .hb-vine { background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; padding: 8px 8px 6px; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .hb-vinerow { display: flex; align-items: center; gap: 6px; }
+  .hb-vinerow + .hb-vinerow { border-top: 1px dashed var(--line); }
+  .hb-vinerow .lbl { flex: none; width: 34px; font-size: 10px; color: var(--sub); line-height: 1.2; text-align: right; }
+  .hb-vinedays { position: relative; flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); height: 40px; }
+  .hb-vinedays::before { content: ""; position: absolute; left: 0; top: 50%; height: 3px; margin-top: -1px; background: #2f8f3f; border-top: 1px solid var(--g3); border-bottom: 1px solid var(--g3); width: var(--len, 100%); }
+  .hb-vinedays > i { position: relative; display: flex; align-items: center; justify-content: center; }
+  .hb-vinedays > i svg { position: relative; }
+  .hb-vinedays > i.ms-day::after { content: attr(data-n); position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%); font-size: 8px; font-style: normal; background: var(--yel); border: 1px solid var(--ink); padding: 0 2px; line-height: 1.2; }
+  .hb-vinedays > i.q span, .hb-vinedays > i.now span { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-style: normal; background: var(--cream); }
+  .hb-vinedays > i.q span { border: 2px dashed var(--brown); color: var(--brown); background: var(--memo); }
+  .hb-vinedays > i.now span { border: 2px dashed var(--g); animation: hb-nowblink 1.4s steps(2) infinite; }
+  @keyframes hb-nowblink { 50% { border-color: var(--line); } }
+  .hb-vinemore { display: block; margin: 6px auto 2px; background: none; border: none; font-size: 11px; color: var(--g2); text-decoration: underline dotted; font-family: inherit; font-weight: 700; cursor: pointer; }
+  .hb-vinelegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 10px; color: var(--sub); margin-top: 6px; }
+  .hb-vinelegend span { display: inline-flex; align-items: center; gap: 3px; }
+
+  /* 葉っぱのメモ */
+  .hb-leaves { display: flex; flex-direction: column; gap: 10px; }
+  .hb-leafmemo { position: relative; background: var(--memo); border: 2px solid var(--ink); border-radius: 3px 22px 3px 22px; padding: 10px 14px 10px 40px; box-shadow: 2px 3px 0 rgba(0,0,0,.12); font-size: 15px; line-height: 1.55; word-break: break-word; }
+  .hb-leafmemo:nth-child(even) { transform: rotate(.5deg); margin-left: 8px; }
+  .hb-leafmemo:nth-child(odd) { transform: rotate(-.4deg); margin-right: 8px; }
+  .hb-leafmemo svg { position: absolute; left: 10px; top: 12px; }
+  .hb-leafmemo .h { display: block; font-size: 11px; color: var(--brown); margin-bottom: 2px; }
+  .hb-leafmemo.fresh { animation: hb-leafin .8s cubic-bezier(.2,.8,.3,1.25); }
+  @keyframes hb-leafin { 0% { opacity: 0; transform: translateY(-20px) rotate(-8deg); background: var(--okbg); } 60% { background: var(--okbg); } }
+  .hb-leavesempty { font-size: 12px; color: var(--sub); text-align: center; border: 2px dashed var(--line); border-radius: 4px; padding: 14px 10px; background: var(--cream); line-height: 1.6; }
+  .hb-dtfoot { font-size: 11px; color: var(--sub); text-align: center; margin: 18px 0 0; line-height: 1.6; }
+
+  /* ===== 確認カード ===== */
+  .hb-veil { position: fixed; inset: 0; z-index: 70; background: rgba(32,48,60,.5); display: none; }
+  .hb-veil.on { display: block; }
+  .hb-cf { position: absolute; left: 14px; right: 14px; top: 76px; max-width: 560px; margin: 0 auto; background: var(--cream); border: 4px solid var(--ink); border-radius: 4px; box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--ink), 0 12px 0 rgba(0,0,0,.22); padding: 18px 16px 16px; text-align: center; animation: hb-cfin .4s cubic-bezier(.2,.8,.3,1.2); max-height: calc(100dvh - 110px); overflow-y: auto; }
+  @keyframes hb-cfin { from { opacity: 0; transform: translateY(20px) rotate(-1deg); } }
+  .hb-cf::before { content: ""; position: absolute; top: -14px; left: 50%; width: 70px; height: 18px; margin-left: -35px; background: rgba(184,233,134,.9); border: 1px solid rgba(32,48,60,.3); transform: rotate(-2deg); }
+  .hb-cfday { display: inline-block; font-size: 12px; color: var(--brown); border-bottom: 2px dashed var(--line); padding-bottom: 3px; }
+  .hb-cfpic { position: relative; width: 132px; height: 154px; margin: 6px auto 0; }
+  .hb-cfpic .hb-plant { width: 132px; height: 154px; }
+  .hb-cfpic .bub { position: absolute; top: 6px; right: -18px; width: 40px; height: 34px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: var(--brown); }
+  .hb-cfpic .bub::after { content: ""; position: absolute; left: 2px; bottom: -6px; width: 10px; height: 10px; background: #fff; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(-20deg) skewX(10deg); }
+  .hb-cfpic.pressing .hb-plant { animation: hb-press 1s ease-in-out both; transform-origin: 50% 90%; }
+  @keyframes hb-press { 0% { transform: none; } 45% { transform: scale(1.05, .25); opacity: .9; } 100% { transform: scale(1.05, .25); opacity: 0; } }
+  .hb-cfpic .spec { position: absolute; inset: 0; background: var(--pressed-bg); border: 2px solid var(--line); border-radius: 2px; animation: hb-specin .6s ease-out both; }
+  .hb-cfpic .spec .hb-plant { width: 100%; height: 100%; }
+  @keyframes hb-specin { from { opacity: 0; transform: rotate(-6deg) scale(.9); } to { opacity: 1; transform: rotate(-2deg); } }
+  .hb-cfq { font-size: 15px; line-height: 1.5; margin: 8px 0 14px; }
+  .hb-cfq b { display: block; font-size: 21px; }
+  .hb-cfbtns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+  .hb-cfnote { font-size: 11px; color: var(--sub); margin-top: 12px; line-height: 1.6; }
+  .hb-cfcount { position: absolute; top: 8px; right: 10px; font-size: 10px; color: var(--sub); }
+  .hb-cfres { font-size: 16px; line-height: 1.55; margin: 10px 0 14px; }
+  .hb-cfres small { display: block; font-size: 12px; color: var(--brown); margin-top: 4px; }
+  .hb-cfresbtns { display: flex; flex-direction: column; gap: 10px; }
+  .hb-cfstamp { position: absolute; right: 14px; top: 70px; width: 78px; height: 78px; border-radius: 50%; border: 4px solid var(--stamp); color: var(--stamp); display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); opacity: .88; filter: url(#hb-ink); box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--stamp); animation: hb-stampin .42s cubic-bezier(.3,.7,.4,1) both; z-index: 2; }
+  .hb-cfstamp b { font-size: 21px; line-height: 1; }
+  .hb-cfstamp small { font-size: 9px; margin-top: 4px; padding-top: 2px; border-top: 2px solid currentColor; }
+  @keyframes hb-stampin { 0% { opacity: 0; transform: scale(2.4) rotate(-30deg); } 60% { opacity: 1; transform: scale(.92) rotate(-10deg); } 100% { opacity: .88; transform: scale(1) rotate(-12deg); } }
+
+  /* ===== 種をまく（登録） ===== */
+  .hb-rg { background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); overflow: hidden; }
+  .hb-rgtop { position: relative; background: var(--memo); border-bottom: 3px solid var(--ink); padding: 14px 12px 12px 112px; min-height: 120px; }
+  .hb-rgtop::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 8px); opacity: .25; }
+  .hb-rgtop .hb-plant { position: absolute; left: 8px; bottom: -3px; width: 96px; height: 112px; }
+  .hb-rgtop .k { font-size: 11px; color: var(--brown); }
+  .hb-rgtop .nm { font-size: 18px; line-height: 1.4; margin-top: 4px; word-break: break-word; min-height: 25px; }
+  .hb-rgtop .nm.ph { color: #b9ab84; }
+  .hb-rgtop .s { font-size: 11px; color: var(--g2); margin-top: 6px; }
+  .hb-rgbody { padding: 14px 12px 14px; }
+  .hb-rgbody label.f { display: block; font-size: 13px; color: var(--brown); margin: 0 0 6px; }
+  .hb-rgbody label.f .opt { color: var(--sub); font-size: 11px; margin-left: 4px; }
+  #hb-rg-name { width: 100%; border: 2px solid var(--ink); border-radius: 4px; padding: 11px 10px; font-size: 17px; background: #fff; margin-bottom: 16px; font-family: inherit; font-weight: 700; color: var(--ink); }
+  #hb-rg-name:focus { outline: 3px solid var(--yel); }
+  .hb-src { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .hb-src label { position: relative; display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 4px; padding: 8px 10px; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+  .hb-src input { position: absolute; opacity: 0; pointer-events: none; }
+  .hb-src .ic { flex: none; width: 38px; height: 38px; display: grid; place-items: center; background: var(--paper); border: 2px solid var(--ink); border-radius: 3px; }
+  .hb-src .tx { flex: 1; min-width: 0; }
+  .hb-src .tx b { display: block; font-size: 15px; }
+  .hb-src .tx small { display: block; font-size: 11px; color: var(--sub); margin-top: 1px; line-height: 1.4; }
+  .hb-src .ck { flex: none; width: 22px; height: 22px; border: 2px solid var(--line); border-radius: 50%; }
+  .hb-src input:checked + .ic { background: var(--okbg); }
+  .hb-src label:has(input:checked) { background: #f1f9e6; border-color: var(--g3); box-shadow: 0 3px 0 var(--g3); }
+  .hb-src input:checked ~ .ck { border-color: var(--g3); background: var(--g); box-shadow: inset 0 0 0 3px #f1f9e6; }
+  .hb-src label.off { opacity: .55; cursor: default; box-shadow: none; border-style: dashed; }
+  .hb-src label.off .soon { flex: none; font-size: 10px; color: var(--brown); border: 1px solid var(--brown); border-radius: 8px; padding: 0 6px; }
+  .hb-rgrule { font-size: 12px; color: var(--brown); background: var(--paper); border: 2px dashed var(--line); border-radius: 3px; padding: 8px 10px; line-height: 1.6; margin-bottom: 12px; }
+  .hb-rgerr { color: var(--stamp); font-size: 13px; margin-bottom: 8px; }
+  .hb-rgerr:empty { display: none; }
+
+  /* ===== 標本帳 ===== */
+  .hb-bkcover { position: relative; background: #8a5a32; color: #fff6c9; border: 3px solid var(--ink); border-radius: 4px; padding: 14px 14px 12px 22px; box-shadow: 0 3px 0 rgba(0,0,0,.18); background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 5px); }
+  .hb-bkcover::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; width: 4px; background: rgba(0,0,0,.22); }
+  .hb-bkcover h2 { font-size: 20px; letter-spacing: .1em; }
+  .hb-bkcover p { font-size: 12px; color: #f3dcb0; margin-top: 4px; line-height: 1.6; }
+  .hb-bkcover p b { color: var(--yel); }
+  .hb-bkfilter { display: flex; gap: 6px; margin: 12px 0 4px; }
+  .hb-bkfilter button { flex: 1; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; padding: 6px 4px; font-size: 12px; font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .hb-bkfilter button.on { background: var(--ink); color: var(--yel); }
+  .hb-sp { position: relative; display: flex; gap: 10px; background: var(--cream); border: 3px solid var(--ink); border-radius: 4px; padding: 10px; margin-top: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .hb-sp:nth-child(even) .hb-spplate { transform: rotate(1.5deg); }
+  .hb-spplate { position: relative; flex: none; width: 112px; height: 136px; background: var(--pressed-bg); border: 2px solid var(--line); border-radius: 2px; transform: rotate(-1.5deg); box-shadow: 1px 2px 0 rgba(0,0,0,.08); background-image: radial-gradient(circle at 70% 30%, rgba(216,196,145,.25) 0 18px, transparent 19px); }
+  .hb-spplate .hb-plant { width: 108px; height: 126px; margin: 4px auto 0; }
+  .hb-spplate .tape { position: absolute; width: 34px; height: 12px; background: rgba(255,233,138,.75); border: 1px solid rgba(107,68,35,.25); }
+  .hb-spplate .tape.a { left: 38px; bottom: 10px; transform: rotate(-4deg); }
+  .hb-spplate .tape.b { right: 4px; top: 26px; transform: rotate(38deg); }
+  .hb-splabel { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .hb-spno { font-size: 10px; color: var(--sub); display: flex; gap: 6px; align-items: center; }
+  .hb-spno .who { color: var(--brown); }
+  .hb-spname { font-size: 16px; line-height: 1.35; margin: 3px 0 4px; word-break: break-word; }
+  .hb-spgrew { font-size: 12px; color: var(--g2); }
+  .hb-spgrew b { font-size: 17px; margin-right: 1px; }
+  .hb-spperiod { font-size: 10px; color: var(--sub); margin-top: 2px; }
+  .hb-spleaf { font-size: 12px; line-height: 1.5; background: var(--memo); border: 1px solid var(--line); border-radius: 2px 12px 2px 12px; padding: 5px 8px; margin-top: 7px; }
+  .hb-spleaf small { display: block; font-size: 10px; color: var(--brown); }
+  .hb-spact { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .hb-spagain { width: 100%; background: var(--cream); color: var(--g2); border: 2px solid var(--ink); border-radius: 4px; padding: 7px 8px; font-size: 13px; box-shadow: 0 2px 0 var(--ink); font-family: inherit; font-weight: 700; cursor: pointer; }
+  .hb-spagain:active { transform: translateY(2px); box-shadow: none; }
+  .hb-spagain.restore { color: var(--stamp); border-color: var(--stamp); box-shadow: 0 2px 0 var(--stamp); }
+  .hb-spnow { font-size: 11px; color: var(--g2); border: 2px dashed var(--g); border-radius: 4px; padding: 5px 8px; text-align: center; background: #f1f9e6; }
+  .hb-splook { font-size: 10px; color: var(--sub); text-align: right; }
+  .hb-spribbon { position: absolute; top: -10px; right: 10px; background: var(--yel); border: 2px solid var(--ink); font-size: 10px; padding: 1px 8px; border-radius: 2px; transform: rotate(2deg); z-index: 1; }
+  .hb-bkfoot { font-size: 11px; color: var(--sub); text-align: center; margin-top: 18px; line-height: 1.6; }
+  .hb-bkempty { text-align: center; background: var(--cream); border: 3px dashed #c9bb93; border-radius: 4px; padding: 22px 14px; margin-top: 14px; font-size: 13px; line-height: 1.6; }
+  .hb-bkempty small { display: block; color: var(--sub); font-size: 11px; }
 </style>
 </head>
 <body>
@@ -616,6 +893,7 @@
     <button data-go="game">ゲームコーナー</button>
     <button data-go="gym">ジム</button>
     <button data-go="rally">6か月の家</button>
+    <button data-go="habit">しゅうかんの部屋</button>
     <button data-go="photos">しゃしん</button>
     <button data-go="notices">おしらせ</button>
     <button data-go="settings">せってい</button>
@@ -729,6 +1007,18 @@
     <span class="ttl">研究所</span>
   </div>
   <div class="body-pad" id="lab-body"></div>
+</div>
+
+
+<!-- 習慣の部屋 -->
+<div class="screen" id="habit">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hb-hand"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter><filter id="hb-ink"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></svg>
+  <div class="topbar">
+    <button id="hb-back">← もどる</button>
+    <span class="ttl" id="hb-ttl">習慣の部屋</span>
+  </div>
+  <div class="body-pad" id="habit-body"></div>
+  <div class="hb-veil" id="hb-veil"><div class="hb-cf" id="hb-cf"></div></div>
 </div>
 
 <!-- やりたいこと広場 -->
@@ -1189,7 +1479,7 @@ function marksOn(day) {
 }
 
 /* ===== 画面遷移 ===== */
-var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally", "lab"];
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally", "lab", "habit"];
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
@@ -1206,12 +1496,14 @@ function show(name) {
   if (name === "gym") { ensureGymUrls(); renderGym(); }
   if (name === "lab") { renderLab(); loadQuiz(); }
   if (name === "rally") { ensureRallyVideo(); renderRally(); renderRallyAxis(); }
+  if (name === "habit") { habitView = { name: "room", id: null }; habitCf = null; renderHabit(); }
   if (SCREEN_AREA[name]) { markAreaSeen(SCREEN_AREA[name]); refreshNews(); }
 }
 function renderAll() {
   if (!state.data) return;
   renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis(); renderLab();
   if (state.screen === "cmt" && state.cmtTarget) renderCmtScreen();
+  if (state.screen === "habit" && habitView.name !== "detail" && habitView.name !== "form") renderHabit();
   refreshNews();
 }
 
@@ -3103,6 +3395,723 @@ function gymUploadChunked(file) {
   sendPart();
 }
 
+
+/* ===== 習慣の部屋 =====
+   二人それぞれが習慣にしたいことを試す部屋。記録＝水やり、続いた日数で鉢が育つ。
+   未記録の日は次に開いた時に確認（遡り2日まで）。没は押し花にして標本帳に残る。
+   連動系の自動記録と自動の没判定は、サーバ側（fa_bootstrap の裏処理）が行う。 */
+var HB_NAMES = { shun: "しゅんちゃん", ari: "ありちゃん" };
+var HB_STAGES = [
+  { at: 0, name: "種" }, { at: 1, name: "芽" }, { at: 7, name: "苗" }, { at: 21, name: "若い株" },
+  { at: 30, name: "株" }, { at: 60, name: "つぼみの株" }, { at: 100, name: "花の株" }
+];
+var HB_MS_BASE = [7, 21, 30, 60, 100];
+var HB_DAILY_CAP = 40;
+var HB_SRC = {
+  tap:   { name: "ワンタップ",     desc: "やった日に、自分でポンと押す",           linked: false },
+  gym:   { name: "ジム連動",       desc: "ジムの記録が入った日に、水やりされる",   linked: true },
+  rally: { name: "6か月の家連動",  desc: "6か月の家の記録で、水やりされる",       linked: true },
+  talk:  { name: "トーク連動",     desc: "トークで写真・動画を送った日に、水やりされる", linked: true },
+  lab:   { name: "研究所連動",     desc: "研究所で回答・補足した日に、水やりされる", linked: true },
+  gacha: { name: "ガチャ連動",     desc: "ガチャを開けた日に、水やりされる",       linked: true }
+};
+var HB_SRC_FUTURE = [
+  { key: "music", name: "作る系（音楽）", desc: "Logic・録音・ACEの記録とつなぐ（まだ準備中）" },
+  { key: "watch", name: "聴く系",         desc: "Apple Music・YouTubeの記録とつなぐ（まだ準備中）" },
+  { key: "device", name: "端末",          desc: "ヘルスケア・写真・カレンダーとつなぐ（まだ準備中）" }
+];
+
+var habitView = { name: "room", id: null };
+var habitFold = { peer: false, trees: false };
+var habitBookFilter = "all";
+var habitVineAll = false;
+var habitForm = { name: "", source: "tap" };
+var habitCf = null;      /* { habitId, day, phase: "ask"|"yes"|"no", days, name } */
+var habitJust = null, habitNew = null, habitFreshLeaf = null, habitMsJust = false;
+
+/* --- 日付（"YYYY-MM-DD" 文字列で扱う） --- */
+function hbParse(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function hbFmt(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function hbAdd(s, n) { var d = hbParse(s); d.setDate(d.getDate() + n); return hbFmt(d); }
+function hbDiff(a, b) { return Math.round((hbParse(b) - hbParse(a)) / 86400000); }
+function hbToday() { return (state.data && state.data.today) || todayStr(); }
+function hbMd(s) { var p = String(s).split("-"); return (+p[1]) + "/" + (+p[2]); }
+function hbRelDay(s) {
+  var t = hbToday();
+  if (s === t) return "きょう";
+  if (s === hbAdd(t, -1)) return "きのう";
+  if (s === hbAdd(t, -2)) return "おととい";
+  return dayLabel(s);
+}
+
+/* --- 段階・節目 --- */
+function hbStageIdx(days) { var i = 0; HB_STAGES.forEach(function (s, k) { if (days >= s.at) i = k; }); return i; }
+function hbStageName(days) { return HB_STAGES[hbStageIdx(days)].name; }
+function hbIsMilestone(days) {
+  if (HB_MS_BASE.indexOf(days) >= 0) return true;
+  return days > 100 && days % 100 === 0;
+}
+function hbNextMilestone(days) {
+  for (var i = 0; i < HB_MS_BASE.length; i++) if (HB_MS_BASE[i] > days) return HB_MS_BASE[i];
+  return (Math.floor(days / 100) + 1) * 100;
+}
+function hbPendingLeaf(h) {
+  var days = hbDays(h), best = null;
+  HB_MS_BASE.forEach(function (m) { if (m <= days) best = m; });
+  for (var m = 200; m <= days; m += 100) best = m;
+  while (best !== null) {
+    var has = h.leaves.some(function (l) { return l.milestone === best; });
+    if (!has) return best;
+    if (best === 7) return null;
+    var idx = HB_MS_BASE.indexOf(best);
+    if (idx > 0) best = HB_MS_BASE[idx - 1];
+    else if (best > 100) best = best - 100;
+    else best = 100;
+    if (best <= days && HB_MS_BASE.indexOf(best) < 0 && best !== 100) { /* 100刻みの途中 */ }
+  }
+  return null;
+}
+
+/* --- データ --- */
+function hbHabits() { return (state.data && state.data.habits) || []; }
+function hbFind(id) { return hbHabits().filter(function (h) { return h.id === id; })[0] || null; }
+function hbGrowing(who) { return hbHabits().filter(function (h) { return h.who === who && h.status === "growing"; }); }
+function hbSpecimens() { return hbHabits().filter(function (h) { return h.status === "specimen"; }); }
+function hbDays(h) { return (h.logs || []).length; }
+function hbLogMap(h) { var m = {}; (h.logs || []).forEach(function (l) { m[l.day] = l.via; }); return m; }
+function hbAskFor(h) {
+  if (!h || h.who !== state.me || h.status !== "growing") return null;
+  var t = hbToday(), m = hbLogMap(h), d = h.started_on;
+  while (d < t) {
+    if (!m[d]) return (d >= hbAdd(t, -2)) ? d : null;
+    d = hbAdd(d, 1);
+  }
+  return null;
+}
+function hbPendingAsks() {
+  var out = [];
+  hbGrowing(state.me).forEach(function (h) { var d = hbAskFor(h); if (d) out.push({ habit: h, day: d }); });
+  out.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : (a.habit.created_ms - b.habit.created_ms); });
+  return out;
+}
+function hbRestorable(h) {
+  if (h.status !== "specimen" || !h.specimen_day || h.specimen_day !== hbToday()) return false;
+  if (!h.ended_on) return false;
+  return hbAdd(h.ended_on, 1) >= hbAdd(hbToday(), -2);
+}
+function hbRetrying(h) {
+  return hbHabits().some(function (x) { return x.retry_of === h.id && x.status === "growing"; });
+}
+
+/* --- 絵：鉢植え（デザイン案から移植） --- */
+function hbPlantSvg(days, o) {
+  o = o || {};
+  var pr = !!o.pressed;
+  var C = pr
+    ? { leaf: "#c4c596", leaf2: "#aeb07e", rib: "#e9e5c4", stem: "#8f935f", ink: "#7d6a48", bud: "#d9a0a6", petal: "#efcfcb", eye: "#e8cf7a", memo: "#f6edbd", leafNew: "#cfd0a4" }
+    : { leaf: "#5cbf4a", leaf2: "#3fa53a", rib: "#b8e986", stem: "#2f8f3f", ink: "#20303c", bud: "#e5638c", petal: "#ffd9e8", eye: "#ffe98a", memo: "#fff3b0", leafNew: "#86d160" };
+  var st = hbStageIdx(days);
+  var soil = pr ? 128 : 101;
+  var H = 0;
+  if (st === 1) H = 9 + days * 2;
+  else if (st === 2) H = 24 + (days - 7) * 1.0;
+  else if (st === 3) H = 40 + (days - 21) * 0.8;
+  else if (st === 4) H = 50 + (days - 30) * 0.3;
+  else if (st >= 5) H = 60 + Math.min(14, (days - 60) * 0.25);
+  var sway = (st >= 3 ? 4 : 2) * (pr ? 1.6 : 1);
+  function P(t) { return [60 + sway * Math.sin(t * 2.4), soil - H * t]; }
+  var s = "";
+  var leaves = [];
+  function leaf(x, y, a, L, W, col) {
+    var d = "M0 0 C" + (L * .3) + " " + (-W) + " " + (L * .75) + " " + (-W) + " " + L + " 0 C" + (L * .75) + " " + W + " " + (L * .3) + " " + W + " 0 0Z";
+    var r = a * Math.PI / 180;
+    leaves.push([x + Math.cos(r) * L * .7, y + Math.sin(r) * L * .7]);
+    return "<g transform='translate(" + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + a.toFixed(1) + ")'><path d='" + d + "' fill='" + (col || C.leaf) + "' stroke='" + C.ink + "' stroke-width='2' stroke-linejoin='round'/><path d='M2 0 L" + (L * .78).toFixed(1) + " 0' stroke='" + C.rib + "' stroke-width='1.4' stroke-linecap='round'/></g>";
+  }
+  function stemPath(pts, w1, w2) {
+    var d = "M" + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L");
+    return "<path d='" + d + "' fill='none' stroke='" + C.ink + "' stroke-width='" + w1 + "' stroke-linecap='round' stroke-linejoin='round'/><path d='" + d + "' fill='none' stroke='" + C.stem + "' stroke-width='" + w2 + "' stroke-linecap='round' stroke-linejoin='round'/>";
+  }
+  function flower(x, y, r) {
+    var f = "";
+    for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; f += "<circle cx='" + (x + Math.cos(a) * r).toFixed(1) + "' cy='" + (y + Math.sin(a) * r).toFixed(1) + "' r='" + (r * .78).toFixed(1) + "' fill='" + C.petal + "' stroke='" + C.ink + "' stroke-width='1.8'/>"; }
+    return f + "<circle cx='" + x.toFixed(1) + "' cy='" + y.toFixed(1) + "' r='" + (r * .55).toFixed(1) + "' fill='" + C.eye + "' stroke='" + C.ink + "' stroke-width='1.6'/>";
+  }
+  function bud(x, y) {
+    return "<path d='M" + (x - 4) + " " + (y + 3) + " L" + x + " " + (y + 7) + " L" + (x + 4) + " " + (y + 3) + "Z' fill='" + C.leaf2 + "' stroke='" + C.ink + "' stroke-width='1.6' stroke-linejoin='round'/>"
+      + "<ellipse cx='" + x + "' cy='" + (y - 2) + "' rx='4.6' ry='6.4' fill='" + C.bud + "' stroke='" + C.ink + "' stroke-width='1.8'/>";
+  }
+  if (!pr) s += "<ellipse cx='60' cy='99' rx='27' ry='4.5' fill='#5a3a1e' stroke='" + C.ink + "' stroke-width='2'/>";
+  if (st === 0) {
+    s += "<path d='M48 100 Q60 90 72 100' fill='#7a4f2a' stroke='" + C.ink + "' stroke-width='1.8'/><ellipse cx='60' cy='95' rx='3.4' ry='2.3' fill='#d9b27a' stroke='" + C.ink + "' stroke-width='1.4' transform='rotate(-20 60 95)'/>";
+  } else {
+    var pts = []; for (var t = 0; t <= 1.0001; t += .1) pts.push(P(t));
+    var tip = P(1);
+    var br = [];
+    if (st >= 4) br.push({ from: P(.42), dx: 22, dy: -20 });
+    if (st >= 5) br.push({ from: P(.58), dx: -20, dy: -17 });
+    br.forEach(function (b) {
+      var e = [b.from[0] + b.dx, b.from[1] + b.dy];
+      b.end = e;
+      s += stemPath([b.from, [b.from[0] + b.dx * .5, b.from[1] + b.dy * .7], e], st >= 4 ? 4.4 : 3.6, 2.2);
+    });
+    s += stemPath(pts, st === 1 ? 4 : 5.2, st === 1 ? 2 : 2.8);
+    if (st === 1) {
+      var L1 = 9 + days * 1.1;
+      s += leaf(tip[0], tip[1], -158, L1, L1 * .5) + leaf(tip[0], tip[1], -22, L1, L1 * .5);
+    } else {
+      var n = [0, 0, 2, 3, 4, 5, 5][st];
+      var base = 9 + st * 2.4;
+      for (var i = 0; i < n; i++) {
+        var tt = .22 + .62 * (n === 1 ? 0 : i / (n - 1));
+        var q = P(tt), q2 = P(tt + .06);
+        var L = base * (1 - .3 * i / n), W = L * .42;
+        var ar = pr ? -6 - 16 * tt : -10 - 32 * tt;
+        s += leaf(q[0], q[1], ar, L, W, i % 2 ? C.leaf2 : C.leaf);
+        s += leaf(q2[0], q2[1], -180 - ar, L * .95, W, i % 2 ? C.leaf : C.leaf2);
+      }
+      br.forEach(function (b, k) {
+        var e = b.end, mm = [b.from[0] + b.dx * .5, b.from[1] + b.dy * .7];
+        s += leaf(mm[0], mm[1], k ? -150 : -30, base * .7, base * .3);
+        if (st < 5) s += leaf(e[0], e[1], k ? -130 : -50, base * .65, base * .3, C.leaf2);
+      });
+      if (st === 5) { s += bud(tip[0], tip[1] - 4); br.forEach(function (b) { s += bud(b.end[0], b.end[1] - 3); }); }
+      else if (st === 6) { s += flower(tip[0], tip[1] - 5, 6.4); br.forEach(function (b) { s += flower(b.end[0], b.end[1] - 3, 5); }); }
+      else s += leaf(tip[0], tip[1], -112, 7.5, 3.4, C.leaf2) + leaf(tip[0], tip[1], -68, 7.5, 3.4);
+    }
+    if (o.daily) {
+      var nd = Math.min(days - HB_STAGES[st].at, HB_DAILY_CAP);
+      var sl = st === 1 ? 5 : 7;
+      for (var k2 = 0; k2 < nd; k2++) {
+        var fr = (k2 * 0.618034) % 1, side = k2 % 2 ? 1 : -1, px, py;
+        if (br.length && k2 % 3 === 2) {
+          var bb = br[Math.floor(k2 / 3) % br.length], u = .2 + .55 * fr;
+          var bm = [bb.from[0] + bb.dx * .5, bb.from[1] + bb.dy * .7];
+          var a0 = u < .5 ? bb.from : bm, a1 = u < .5 ? bm : bb.end, uu = u < .5 ? u * 2 : (u - .5) * 2;
+          px = a0[0] + (a1[0] - a0[0]) * uu; py = a0[1] + (a1[1] - a0[1]) * uu;
+        } else {
+          var pq = P(.12 + .72 * fr); px = pq[0]; py = pq[1];
+        }
+        var ang = side > 0 ? -28 - 24 * fr : -152 + 24 * fr;
+        s += "<g transform='translate(" + px.toFixed(1) + " " + py.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")'><path d='M0 0 C" + (sl * .3) + " " + (-sl * .42) + " " + (sl * .75) + " " + (-sl * .42) + " " + sl + " 0 C" + (sl * .75) + " " + (sl * .42) + " " + (sl * .3) + " " + (sl * .42) + " 0 0Z' fill='" + C.leafNew + "' stroke='" + C.ink + "' stroke-width='1.3' stroke-linejoin='round'/></g>";
+      }
+    }
+  }
+  var m = Math.min(o.memos || 0, 5, leaves.length);
+  var order = [0, 3, 1, 4, 2, 5, 6, 7];
+  for (var j = 0; j < m; j++) {
+    var lp = leaves[order[j] % leaves.length];
+    var rot = j % 2 ? 9 : -8;
+    s += "<g transform='rotate(" + rot + " " + lp[0].toFixed(1) + " " + lp[1].toFixed(1) + ")'><path d='M" + lp[0].toFixed(1) + " " + lp[1].toFixed(1) + " v4' stroke='" + C.ink + "' stroke-width='1'/><rect x='" + (lp[0] - 5).toFixed(1) + "' y='" + (lp[1] + 4).toFixed(1) + "' width='10' height='8' rx='1' fill='" + C.memo + "' stroke='" + C.ink + "' stroke-width='1.3'/><path d='M" + (lp[0] - 3).toFixed(1) + " " + (lp[1] + 7).toFixed(1) + " h6 M" + (lp[0] - 3).toFixed(1) + " " + (lp[1] + 9.5).toFixed(1) + " h4' stroke='" + C.ink + "' stroke-width='.8' opacity='.6'/></g>";
+  }
+  var pot = "";
+  if (!pr) {
+    pot = "<ellipse cx='60' cy='137' rx='27' ry='2.6' fill='rgba(0,0,0,.13)'/>"
+      + "<path d='M33 107 L87 107 L80 136 L40 136Z' fill='#c96f3b'/>"
+      + "<path d='M74 107 L87 107 L80 136 L71 136Z' fill='#a5552b'/>"
+      + "<path d='M33 107 L87 107 L80 136 L40 136Z' fill='none' stroke='" + C.ink + "' stroke-width='2.4' stroke-linejoin='round'/>"
+      + "<rect x='28' y='100' width='64' height='9' rx='2' fill='#e08a50' stroke='" + C.ink + "' stroke-width='2.4'/>"
+      + "<path d='M32 103 H74' stroke='#f2b07e' stroke-width='2' stroke-linecap='round'/>";
+  }
+  var cls = "hb-plant" + (pr ? " pressed" : "");
+  return "<svg class='" + cls + "' viewBox='0 0 120 140' aria-hidden='true'><g filter='url(#hb-hand)'>" + s + pot + "</g></svg>";
+}
+function hbTreeSvg(kind, fruits) {
+  var C = [[60, 56, 30], [35, 68, 20], [85, 68, 20], [45, 42, 19], [75, 42, 19], [60, 30, 18]];
+  var o = "", f = "", hh = "";
+  C.forEach(function (c) { o += "<circle cx='" + c[0] + "' cy='" + c[1] + "' r='" + (c[2] + 2.4) + "' fill='#20303c'/>"; f += "<circle cx='" + c[0] + "' cy='" + c[1] + "' r='" + c[2] + "' fill='#3fa53a'/>"; });
+  hh = "<circle cx='50' cy='38' r='9' fill='#5cbf4a'/><circle cx='70' cy='30' r='7' fill='#5cbf4a'/><circle cx='32' cy='64' r='8' fill='#5cbf4a'/><circle cx='54' cy='52' r='5' fill='#b8e986'/>";
+  var spots = [[44, 58], [72, 50], [60, 70], [30, 76], [88, 74], [52, 32], [80, 64], [38, 46], [66, 40], [56, 84]];
+  var fr = "";
+  for (var i = 0; i < Math.min(fruits, spots.length); i++) {
+    var p = spots[i];
+    fr += kind === "stamp"
+      ? "<circle cx='" + p[0] + "' cy='" + p[1] + "' r='4' fill='#fffdf4' stroke='#d23a2a' stroke-width='2'/><circle cx='" + p[0] + "' cy='" + p[1] + "' r='1.6' fill='#d23a2a'/>"
+      : "<circle cx='" + p[0] + "' cy='" + p[1] + "' r='3.8' fill='#ffe98a' stroke='#20303c' stroke-width='1.6'/><path d='M" + (p[0] - 1) + " " + (p[1] - 2) + " l1 -1' stroke='#fff' stroke-width='1.2'/>";
+  }
+  return "<svg viewBox='0 0 120 140' width='104' height='121' aria-hidden='true'><g filter='url(#hb-hand)'>"
+    + "<ellipse cx='60' cy='134' rx='40' ry='5' fill='#b8e986' stroke='#20303c' stroke-width='2'/>"
+    + "<path d='M53 134 C55 116 54 104 48 92 L57 96 L60 84 L64 96 L72 91 C66 104 65 116 67 134Z' fill='#8a5a32' stroke='#20303c' stroke-width='2.4' stroke-linejoin='round'/>"
+    + "<path d='M60 130 C60 116 60 106 59 96' stroke='#6b4423' stroke-width='1.6' fill='none'/>"
+    + o + f + hh + fr + "</g></svg>";
+}
+function hbDropSvg(fill, w) { w = w || 12; return "<svg viewBox='0 0 12 16' width='" + w + "' height='" + (w * 16 / 12) + "' aria-hidden='true'><path d='M6 1.2C6 1.2 1.2 7 1.2 10.2a4.8 4.8 0 0 0 9.6 0C10.8 7 6 1.2 6 1.2Z' fill='" + (fill || "#2f5fb3") + "' stroke='#20303c' stroke-width='1.4'/><path d='M3.8 10.2a2.2 2.2 0 0 0 1.6 2.4' stroke='#fff' stroke-width='1.2' fill='none' stroke-linecap='round'/></svg>"; }
+function hbLeafIco(w, fill, rot) { w = w || 20; return "<svg viewBox='0 0 24 14' width='" + w + "' height='" + (w * 14 / 24) + "' aria-hidden='true' style='transform:rotate(" + (rot || 0) + "deg)'><path d='M1 7C5 0 17 0 23 7C17 14 5 14 1 7Z' fill='" + (fill || "#5cbf4a") + "' stroke='#20303c' stroke-width='1.6' stroke-linejoin='round'/><path d='M3 7H19' stroke='#b8e986' stroke-width='1.2' stroke-linecap='round'/></svg>"; }
+function hbSeedPackSvg() { return "<svg viewBox='0 0 40 48' width='36' height='43' aria-hidden='true'><path d='M5 8H35V44H5Z' fill='#fffdf4' stroke='#20303c' stroke-width='2.4' stroke-linejoin='round'/><path d='M5 8L10 3H30L35 8' fill='#e5638c' stroke='#20303c' stroke-width='2.4' stroke-linejoin='round'/><path d='M5 8H35' stroke='#20303c' stroke-width='2.4'/><path d='M20 34V22' stroke='#2f8f3f' stroke-width='2.4' stroke-linecap='round'/><path d='M20 24C14 24 12 19 12 16C17 16 20 19 20 24Z' fill='#5cbf4a' stroke='#20303c' stroke-width='1.6'/><path d='M20 22C26 22 28 17 28 14C23 14 20 17 20 22Z' fill='#5cbf4a' stroke='#20303c' stroke-width='1.6'/><ellipse cx='14' cy='39' rx='2' ry='1.4' fill='#b07a45'/><ellipse cx='21' cy='40' rx='2' ry='1.4' fill='#b07a45'/><ellipse cx='27' cy='38' rx='2' ry='1.4' fill='#b07a45'/></svg>"; }
+function hbBookSvg() { return "<svg viewBox='0 0 40 48' width='36' height='43' aria-hidden='true'><path d='M7 5H33V43H7Z' fill='#fff6dc' stroke='#20303c' stroke-width='2.4' stroke-linejoin='round'/><path d='M7 5V43' stroke='#20303c' stroke-width='5'/><path d='M14 34C16 26 20 18 26 12' stroke='#8f935f' stroke-width='1.8' fill='none' stroke-linecap='round'/><path d='M17 27C13 26 12 22 12 20C16 21 17 24 17 27Z' fill='#c4c596' stroke='#7d6a48' stroke-width='1.2'/><path d='M21 21C25 21 27 17 27 15C23 15 21 18 21 21Z' fill='#c4c596' stroke='#7d6a48' stroke-width='1.2'/><path d='M12 36H28' stroke='#ffe98a' stroke-width='5' opacity='.9'/></svg>"; }
+function hbSrcIco(k) {
+  var a = "stroke='#20303c' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'";
+  var m = {
+    tap: "<circle cx='14' cy='15' r='9' fill='#ffe98a' " + a + "/><circle cx='14' cy='15' r='4' fill='#fffdf4' " + a + "/><path d='M5 5l2 2M23 5l-2 2M14 2v3' " + a + " fill='none'/>",
+    gym: "<path d='M7 14H21' " + a + "/><rect x='3' y='9' width='4' height='10' rx='1' fill='#2f5fb3' " + a + "/><rect x='21' y='9' width='4' height='10' rx='1' fill='#2f5fb3' " + a + "/><path d='M1.5 14H3M25 14h1.5' " + a + "/>",
+    rally: "<path d='M4 13L14 4L24 13' fill='none' " + a + "/><path d='M6 12V24H22V12' fill='#fffdf4' " + a + "/><rect x='12' y='17' width='5' height='7' fill='#e08a50' " + a + "/><rect x='3' y='12' width='22' height='2' fill='#d23a2a' stroke='none'/>",
+    talk: "<path d='M4 5H24V19H13L7 24V19H4Z' fill='#fffdf4' " + a + "/><circle cx='10' cy='12' r='1.6' fill='#20303c'/><circle cx='15' cy='12' r='1.6' fill='#20303c'/><circle cx='20' cy='12' r='1.6' fill='#20303c'/>",
+    lab: "<path d='M12 3H16M13 3V10L6 22a2.4 2.4 0 0 0 2 3.6h12A2.4 2.4 0 0 0 22 22L15 10V3' fill='none' " + a + "/><path d='M8.5 18H19.5' " + a + "/><circle cx='13' cy='21.5' r='1.4' fill='#0e7a3d'/><circle cx='16.5' cy='22.5' r='1' fill='#0e7a3d'/>",
+    gacha: "<circle cx='14' cy='14' r='10' fill='#fffdf4' " + a + "/><path d='M4.5 11a10 10 0 0 1 19 0Z' fill='#d23a2a' " + a + "/><path d='M4 14H24' " + a + "/>",
+    music: "<path d='M11 20V6L23 3V17' fill='none' " + a + "/><ellipse cx='8' cy='20' rx='3.6' ry='2.8' fill='#20303c'/><ellipse cx='20' cy='17' rx='3.6' ry='2.8' fill='#20303c'/><path d='M11 10L23 7' " + a + "/>",
+    watch: "<rect x='3' y='5' width='22' height='15' rx='2' fill='#fffdf4' " + a + "/><path d='M12 9V16L18 12.5Z' fill='#0e7a3d' " + a + "/><path d='M10 24H18M14 20V24' " + a + "/>",
+    device: "<path d='M14 23S4 17 4 9.8A5.3 5.3 0 0 1 14 7a5.3 5.3 0 0 1 10 2.8C24 17 14 23 14 23Z' fill='#ffd9e8' " + a + "/>"
+  };
+  return "<svg viewBox='0 0 28 28' width='28' height='28' aria-hidden='true'>" + (m[k] || m.tap) + "</svg>";
+}
+
+/* --- 部屋トップ --- */
+function hbTodayHtml(h, peer) {
+  var t = hbToday(), m = hbLogMap(h);
+  var ask = peer ? null : hbAskFor(h);
+  if (ask) return "<button class='hb-today ask' data-hb-cf-open='1'>" + esc(hbRelDay(ask)) + "の分を聞かせて</button>";
+  if (m[t]) return "<span class='hb-today done'>" + hbDropSvg() + "きょうの水やり ずみ</span>";
+  if (HB_SRC[h.source].linked) return "<span class='hb-today linked' title='" + esc(HB_SRC[h.source].name) + "'>" + hbDropSvg("none", 13) + "</span>";
+  if (peer) return "<span class='hb-today wait'>きょうは まだ</span>";
+  return "<button class='hb-today tap' data-hb-water='" + h.id + "'><i class='dot'></i>きょう やった</button>";
+}
+function hbPotHtml(h, peer) {
+  var days = hbDays(h);
+  var cls = "hb-pot" + (habitJust === h.id ? " grew" : "") + (habitNew === h.id ? " is-new" : "");
+  return "<div class='" + cls + "'>"
+    + "<button class='hb-potopen' data-hb-open='" + h.id + "' aria-label='" + esc(h.name) + "の鉢をひらく'></button>"
+    + hbPlantSvg(days, { memos: h.leaves.length, daily: true })
+    + "<span class='hb-pottag'><span class='nm'>" + esc(h.name) + "</span>"
+    + "<span class='st'>" + hbStageName(days) + "<small>" + (days ? days + "日目" : "きょうから") + "</small></span>"
+    + (h.attempt > 1 ? "<span class='again'>" + h.attempt + "回目の種</span>" : "")
+    + "</span>" + hbTodayHtml(h, peer) + "</div>";
+}
+function hbFoldHead(key, open, ico, title, sub) {
+  return "<button class='hb-foldh" + (open ? " open" : "") + "' data-hb-fold='" + key + "' aria-expanded='" + open + "'>" + ico
+    + "<span><b>" + esc(title) + "</b><small>" + esc(sub) + "</small></span><span class='chev'>" + (open ? "とじる ▲" : "ひらく ▼") + "</span></button>";
+}
+function hbPeerNews() {
+  var evs = [];
+  hbHabits().filter(function (h) { return h.who === other(); }).forEach(function (h) {
+    (h.leaves || []).forEach(function (l) {
+      evs.push({ ms: l.created_ms || 0, kind: "leaf", text: "「" + h.name + "」に" + l.milestone + "日目の葉っぱ", q: l.body });
+    });
+    if (h.status === "specimen") {
+      evs.push({ ms: h.specimen_ms || h.created_ms || 0, kind: "spec", text: "「" + h.name + "」が標本になった", sub: hbDays(h) + "日 育った" });
+    }
+  });
+  evs.sort(function (a, b) { return b.ms - a.ms; });
+  return evs.slice(0, 3);
+}
+function hbGoodTrees() {
+  var t = hbToday(), out = [];
+  ["shun", "ari"].forEach(function (who) {
+    var ws = ((state.data && state.data.workouts) || []).filter(function (w) { return w.who === who; });
+    var since = hbAdd(t, -29);
+    var recent = ws.filter(function (w) { return w.day >= since; }).length;
+    out.push({ who: who, kind: "gym", name: "ジムの運動", fruits: ws.length, note: "ぜんぶで " + ws.length + "回 · この30日で " + recent + "回" });
+    var byDay = {};
+    ((state.data && state.data.rally) || []).filter(function (r) { return r.who === who; }).forEach(function (r) { byDay[r.day] = (byDay[r.day] || 0) + (r.minutes || 0); });
+    var stamps = Object.keys(byDay).filter(function (d) { return byDay[d] > 0; }).length;
+    out.push({ who: who, kind: "stamp", name: "6か月の家のスタンプ", fruits: stamps, note: "スタンプ " + stamps + "こ" });
+  });
+  return out;
+}
+function hbRoomHtml() {
+  var t = hbToday(), my = hbGrowing(state.me), their = hbGrowing(other());
+  var h = "<div class='hb-rmday'><span><b>" + esc(dayLabel(t)) + "</b></span><span>きょうも窓辺はあたたかい</span></div>";
+  var asks = hbPendingAsks();
+  if (asks.length) {
+    var a0 = asks[0];
+    h += "<button class='hb-asknote' data-hb-cf-open='1'><span><b>" + esc(hbRelDay(a0.day)) + "の「" + esc(a0.habit.name) + "」</b><small>記録がなかったので、ひとつだけ聞かせて</small></span><span class='go'>こたえる</span></button>";
+  }
+  h += "<section class='hb-sill'><div class='hb-sillband'><span>" + HB_NAMES[state.me] + "の窓辺</span><span class='r'>" + my.length + "鉢 そだて中</span></div>"
+    + "<div class='hb-sillwin'><span>まいにちの水やりで育つ</span><i></i></div>";
+  if (!my.length) {
+    h += "<div class='hb-empty'>まだ鉢はないよ。<br>下の「種をまく」から、試したいことをひとつ。</div>";
+  }
+  for (var i = 0; i < my.length; i += 2) {
+    h += "<div class='hb-shelf'>" + hbPotHtml(my[i], false) + (my[i + 1] ? hbPotHtml(my[i + 1], false) : "<div></div>") + "</div>";
+  }
+  h += "<div class='hb-sillfoot'>1日あいたら没。没は押し花になって標本帳に残るよ。</div></section>";
+
+  var sps = hbSpecimens();
+  h += "<div class='hb-doors'>"
+    + "<button class='hb-door seed' data-hb-go='form'>" + hbSeedPackSvg() + "<span><b>種をまく</b><small>試したいことを<br>ひとつ鉢に</small></span></button>"
+    + "<button class='hb-door book' data-hb-go='book'>" + hbBookSvg() + "<span><b>標本帳</b><small>没になった鉢の<br>押し花たち</small></span>" + (sps.length ? "<span class='cnt'>" + sps.length + "</span>" : "") + "</button>"
+    + "</div>";
+
+  h += "<div class='hb-folds'>";
+  var news = hbPeerNews();
+  var pOpen = habitFold.peer;
+  h += hbFoldHead("peer", pOpen, hbLeafIco(18, "#fff3b0"), HB_NAMES[other()] + "の窓辺", "見るだけ · " + their.length + "鉢 · できごと " + news.length);
+  if (pOpen) {
+    h += "<div class='hb-foldbody'><section class='hb-peer'>";
+    if (their.length) {
+      h += "<div class='hb-peerrow'>";
+      their.forEach(function (x) { h += hbPotHtml(x, true); });
+      h += "</div><div class='hb-peerplank'></div>";
+    } else {
+      h += "<div class='hb-empty'>" + HB_NAMES[other()] + "の鉢はまだないよ。</div>";
+    }
+    if (news.length) {
+      h += "<ul class='hb-peernews'>";
+      news.forEach(function (n) {
+        var d = n.ms ? new Date(n.ms) : null;
+        h += "<li><span class='d'>" + (d ? (d.getMonth() + 1) + "/" + d.getDate() : "") + "</span>" + (n.kind === "leaf" ? hbLeafIco(16, "#fff3b0") : hbLeafIco(16, "#c4c596", -20))
+          + "<span class='t'>" + esc(n.text) + (n.q ? "<q>" + esc(n.q) + "</q>" : "") + (n.sub ? "<small style='display:block;color:var(--sub);font-size:11px'>" + esc(n.sub) + "</small>" : "") + "</span></li>";
+      });
+      h += "</ul>";
+    }
+    h += "</section></div>";
+  }
+  var trees = hbGoodTrees();
+  var tOpen = habitFold.trees;
+  h += hbFoldHead("trees", tOpen, hbLeafIco(18, "#3fa53a"), "根づいた木", "いい習慣 · ふたりで " + trees.length + "本");
+  if (tOpen) {
+    h += "<div class='hb-foldbody'><div class='hb-trees'>";
+    trees.forEach(function (g) {
+      h += "<div class='hb-tree'>" + hbTreeSvg(g.kind, g.fruits) + "<div class='who'>" + HB_NAMES[g.who] + "</div><div class='nm'>" + esc(g.name) + "</div><div class='ct'>" + esc(g.note) + "</div></div>";
+    });
+    h += "</div><div class='hb-treesfoot'>もう根づいている習慣。実がなるだけで、没はないよ。</div></div>";
+  }
+  h += "</div>";
+  return h;
+}
+
+/* --- 鉢の詳細 --- */
+function hbDetailHtml() {
+  var hb = hbFind(habitView.id);
+  if (!hb) return "<div class='hb-empty'>鉢が見つからなかったよ。</div>";
+  var peer = hb.who !== state.me;
+  var days = hbDays(hb), si = hbStageIdx(days);
+  var h = "<section class='hb-dthero'><div class='hb-sillwin'><span>" + esc(hb.name) + "</span><i></i></div>"
+    + "<div class='hb-dtwrap'>" + hbPlantSvg(days, { memos: hb.leaves.length }) + "</div><div class='hb-dtplank'></div>"
+    + "<div class='hb-dtinfo'><div class='hb-dtwho'>" + HB_NAMES[hb.who] + "の鉢" + (hb.attempt > 1 ? "（" + hb.attempt + "回目の種）" : "") + "</div>"
+    + "<div class='hb-dtstage'>" + hbStageName(days) + "</div>"
+    + "<div class='hb-dtmeta'><span class='d'>" + (days ? days + "日目" : "まいたばかり") + "</span><span>" + hbMd(hb.started_on) + "にまいた</span><span>" + esc(HB_SRC[hb.source].name) + "</span><span>葉っぱ " + hb.leaves.length + "枚</span></div></div>"
+    + (peer ? "<div class='hb-dtlook'>見るだけ</div>" : "")
+    + (!peer ? "<div class='hb-dttoday'>" + hbTodayHtml(hb, false) + "</div>" : "")
+    + "</section>";
+
+  var pm = peer ? null : hbPendingLeaf(hb);
+  if (pm) {
+    h += "<section class='hb-ms" + (habitMsJust ? " just" : "") + "' id='hb-ms'><div class='hb-mshead'>" + hbLeafIco(18) + "<span class='n'>" + pm + "日</span>の節目</div>"
+      + "<div class='hb-msq'>何か変わった？<br>何か得た？</div>"
+      + "<textarea id='hb-ms-text' rows='2' maxlength='200' placeholder='ひとことでいいよ'></textarea>"
+      + "<div class='hb-mshint'>書いたことばは、この鉢の葉っぱになって残るよ。" + HB_NAMES[other()] + "にも見えるよ。</div>"
+      + "<div class='hb-msfoot'><button class='later' data-hb-ms-later='" + pm + "'>あとで</button><button class='bigbtn' data-hb-ms-save='" + pm + "'>葉っぱにする</button></div></section>";
+  }
+  habitMsJust = false;
+
+  h += "<div class='hb-sec'>育ちのみちのり</div><div class='hb-road'>";
+  HB_STAGES.forEach(function (s, i) {
+    var cls = i < si ? "got" : i === si ? "cur" : i === si + 1 ? "next" : "";
+    var sample = s.at === 0 ? 0 : s.at === 1 ? 4 : s.at;
+    h += "<div class='" + cls + "'>" + hbPlantSvg(sample) + "<b>" + s.name + "</b>" + (s.at > 1 ? s.at + "日" : s.at === 1 ? "1日" : "まいた日") + "</div>";
+  });
+  h += "</div>";
+
+  /* 毎日のつる：開始日から今日までを1日1マスで */
+  var t = hbToday(), total = hbDiff(hb.started_on, t) + 1;
+  var rows = Math.ceil(total / 7), SHOW = 4;
+  var startRow = habitVineAll ? 0 : Math.max(0, rows - SHOW);
+  var logMap = hbLogMap(hb);
+  h += "<div class='hb-sec'>毎日のつる<span class='tag'>1日1枚</span></div><div class='hb-vine'>";
+  if (startRow > 0) h += "<button class='hb-vinemore' data-hb-vine='1'>前の " + (startRow * 7) + "日をひらく ▼</button>";
+  for (var r = startRow; r < rows; r++) {
+    var cells = "", grownTo = 0;
+    for (var c = 0; c < 7; c++) {
+      var idx = r * 7 + c;
+      if (idx >= total) { cells += "<i></i>"; continue; }
+      var dayStr = hbAdd(hb.started_on, idx);
+      var via = logMap[dayStr];
+      if (via) {
+        var cnt = 0;
+        hb.logs.forEach(function (l) { if (l.day <= dayStr) cnt++; });
+        var isMs = hbIsMilestone(cnt);
+        cells += "<i class='" + (isMs ? "ms-day" : "") + "' data-n='" + cnt + "' title='" + hbMd(dayStr) + "'>" + hbLeafIco(isMs ? 22 : 17, isMs ? "#ffe98a" : via === "confirm" ? "#b8e986" : "#5cbf4a", c % 2 ? 28 : -32) + "</i>";
+        grownTo = c + 1;
+      } else if (dayStr === t) {
+        cells += "<i class='now'><span></span></i>";
+      } else {
+        cells += "<i class='q'><span>？</span></i>"; grownTo = c + .5;
+      }
+    }
+    var len = (grownTo / 7 * 100).toFixed(1) + "%";
+    h += "<div class='hb-vinerow'><span class='lbl'>" + hbMd(hbAdd(hb.started_on, r * 7)) + "<br>〜</span><div class='hb-vinedays' style='--len:" + len + "'>" + cells + "</div></div>";
+  }
+  if (habitVineAll && rows > SHOW) h += "<button class='hb-vinemore' data-hb-vine='1'>たたむ ▲</button>";
+  h += "<div class='hb-vinelegend'><span>" + hbLeafIco(14) + "水やりした日</span><span>" + hbLeafIco(14, "#b8e986") + "あとから「やった」</span><span>" + hbLeafIco(14, "#ffe98a") + "節目</span></div></div>";
+
+  h += "<div class='hb-sec'>葉っぱのメモ<span class='tag'>変化の記録</span></div>";
+  if (hb.leaves.length) {
+    h += "<div class='hb-leaves'>";
+    hb.leaves.slice().reverse().forEach(function (l) {
+      var reached = hb.logs[l.milestone - 1];
+      h += "<div class='hb-leafmemo" + (habitFreshLeaf === hb.id + ":" + l.milestone ? " fresh" : "") + "'>" + hbLeafIco(22, "#5cbf4a", -30)
+        + "<span class='h'>" + l.milestone + "日目の葉っぱ" + (reached ? " · " + hbMd(reached.day) : "") + "</span>" + esc(l.body) + "</div>";
+    });
+    h += "</div>";
+  } else {
+    h += "<div class='hb-leavesempty'>7日目の節目に、最初の葉っぱがつくよ。<br>何が変わったかを、ひとことだけ。</div>";
+  }
+  habitFreshLeaf = null;
+  h += "<div class='hb-dtfoot'>つぎの節目は " + hbNextMilestone(days) + "日目。卒業はなし。いつまでも育てていい鉢。</div>";
+  return h;
+}
+
+/* --- 種をまく --- */
+function hbFormHtml() {
+  var src = HB_SRC[habitForm.source] || HB_SRC.tap;
+  var h = "<section class='hb-rg'><div class='hb-rgtop'>" + hbPlantSvg(0) + "<div class='k'>あたらしい種</div><div class='nm" + (habitForm.name ? "" : " ph") + "' id='hb-rg-prev'>" + (habitForm.name ? esc(habitForm.name) : "なにを育てよう") + "</div><div class='s' id='hb-rg-prev-src'>" + esc(src.desc) + "</div></div><div class='hb-rgbody'>"
+    + "<label class='f' for='hb-rg-name'>習慣にしたいこと</label>"
+    + "<input type='text' id='hb-rg-name' maxlength='50' placeholder='例：寝る前にストレッチ' enterkeyhint='done'>"
+    + "<label class='f'>どうやって水やりする？<span class='opt'>ひとつえらぶ</span></label><div class='hb-src'>";
+  Object.keys(HB_SRC).forEach(function (k) {
+    h += "<label><input type='radio' name='hb-rg-src' value='" + k + "'" + (habitForm.source === k ? " checked" : "") + "><span class='ic'>" + hbSrcIco(k) + "</span><span class='tx'><b>" + HB_SRC[k].name + "</b><small>" + HB_SRC[k].desc + "</small></span><span class='ck'></span></label>";
+  });
+  HB_SRC_FUTURE.forEach(function (f) {
+    h += "<label class='off'><span class='ic'>" + hbSrcIco(f.key) + "</span><span class='tx'><b>" + f.name + "</b><small>" + f.desc + "</small></span><span class='soon'>じゅんび中</span></label>";
+  });
+  h += "</div><div class='hb-rgrule'>毎日の水やりで、芽→苗→株と育つよ。<br>1日あいたら没。没は押し花になって、標本帳に残るよ。</div>"
+    + "<div class='hb-rgerr' id='hb-rg-err'></div><button class='bigbtn' data-hb-sow='1'>種をまく</button></div></section>";
+  return h;
+}
+
+/* --- 標本帳 --- */
+function hbBookHtml() {
+  var all = hbSpecimens().slice().sort(function (a, b) { return (a.created_ms || 0) - (b.created_ms || 0); });
+  var f = habitBookFilter;
+  var list = all.filter(function (s) { return f === "all" || s.who === f; })
+    .sort(function (a, b) { return (b.specimen_ms || b.created_ms || 0) - (a.specimen_ms || a.created_ms || 0); });
+  var longest = all.slice().sort(function (a, b) { return hbDays(b) - hbDays(a); })[0];
+  var h = "<div class='hb-bkcover'><h2>ふたりの標本帳</h2><p>押し花 <b>" + all.length + "</b> まい。"
+    + (longest ? "いちばん長く育ったのは " + HB_NAMES[longest.who] + "の「" + esc(longest.name) + "」<b>" + hbDays(longest) + "日</b>。" : "まだ押し花はないよ。") + "</p></div>"
+    + "<div class='hb-bkfilter'>"
+    + [["all", "ふたり"], ["shun", HB_NAMES.shun], ["ari", HB_NAMES.ari]].map(function (b) { return "<button data-hb-bk='" + b[0] + "' class='" + (f === b[0] ? "on" : "") + "'>" + b[1] + "</button>"; }).join("")
+    + "</div>";
+  if (!list.length) h += "<div class='hb-bkempty'>まだ押し花はないよ<small>没になった鉢は、ここに標本としてしまわれるよ。</small></div>";
+  list.forEach(function (s) {
+    var no = all.indexOf(s) + 1;
+    var days = hbDays(s);
+    var leaf = s.leaves[s.leaves.length - 1];
+    h += "<article class='hb-sp'>"
+      + (longest && s.id === longest.id && days > 0 ? "<span class='hb-spribbon'>いちばん長く育った</span>" : "")
+      + "<div class='hb-spplate'>" + hbPlantSvg(days, { pressed: true, memos: s.leaves.length }) + "<i class='tape a'></i><i class='tape b'></i></div>"
+      + "<div class='hb-splabel'><div class='hb-spno'><span>No." + ("00" + no).slice(-3) + "</span><span class='who'>" + HB_NAMES[s.who] + "</span></div>"
+      + "<div class='hb-spname'>" + esc(s.name) + "</div>"
+      + "<div class='hb-spgrew'><b>" + days + "</b>日 育った · " + hbStageName(days) + "まで</div>"
+      + "<div class='hb-spperiod'>" + hbMd(s.started_on) + (s.ended_on && s.ended_on >= s.started_on ? " 〜 " + hbMd(s.ended_on) : "") + "</div>"
+      + (leaf ? "<div class='hb-spleaf'><small>" + leaf.milestone + "日目の葉っぱ</small>" + esc(leaf.body) + "</div>" : "")
+      + "<div class='hb-spact'>";
+    if (s.who !== state.me) h += "<div class='hb-splook'>見るだけ</div>";
+    else {
+      if (hbRestorable(s)) h += "<button class='hb-spagain restore' data-hb-restore='" + s.id + "'>やっぱり やった（標本からもどす）</button>";
+      if (hbRetrying(s)) {
+        var cur = hbHabits().filter(function (x) { return x.retry_of === s.id && x.status === "growing"; })[0];
+        h += "<div class='hb-spnow'>いま" + (cur ? cur.attempt : s.attempt + 1) + "回目を育て中</div>";
+      } else {
+        h += "<button class='hb-spagain' data-hb-again='" + s.id + "'>もう一度まく</button>";
+      }
+    }
+    h += "</div></div></article>";
+  });
+  h += "<div class='hb-bkfoot'>没はおしまいじゃなくて、ここまで育った記録。<br>ページをめくると、そのときの自分に会える。</div>";
+  return h;
+}
+
+/* --- 確認カード --- */
+function hbOpenCf() {
+  var asks = hbPendingAsks();
+  if (!asks.length) { habitCf = null; return; }
+  habitCf = { habitId: asks[0].habit.id, day: asks[0].day, phase: "ask" };
+  hbRenderCf();
+}
+function hbRenderCf() {
+  var veil = $("hb-veil"), box = $("hb-cf");
+  if (!veil || !box) return;
+  if (!habitCf) { veil.classList.remove("on"); box.innerHTML = ""; return; }
+  var cf = habitCf, hb = hbFind(cf.habitId);
+  var h = "";
+  if (cf.phase === "ask" && hb) {
+    var asks = hbPendingAsks();
+    var idx = 0;
+    asks.forEach(function (a, i) { if (a.habit.id === cf.habitId && a.day === cf.day) idx = i; });
+    var days = hbDays(hb);
+    h = (asks.length > 1 ? "<span class='hb-cfcount'>" + (idx + 1) + " / " + asks.length + "</span>" : "")
+      + "<div class='hb-cfday'>" + esc(hbRelDay(cf.day)) + " · " + esc(dayLabel(cf.day)) + "</div>"
+      + "<div class='hb-cfpic'>" + hbPlantSvg(days, { memos: hb.leaves.length }) + "<span class='bub'>？</span></div>"
+      + "<div class='hb-cfq'><b>「" + esc(hb.name) + "」</b>やった？</div>"
+      + "<div class='hb-cfbtns'><button class='bigbtn' data-hb-cf-yes='1'>やった</button><button class='subbtn' data-hb-cf-no='1'>やってない</button></div>"
+      + "<div class='hb-cfnote'>記録がなかった日だけ、こうして聞くよ。<br>答えるまで、鉢はそのまま待ってる。</div>";
+  } else if (cf.phase === "yes") {
+    var days2 = cf.days, isMs = hbIsMilestone(days2);
+    h = "<div class='hb-cfday'>" + esc(hbRelDay(cf.day)) + " · " + esc(dayLabel(cf.day)) + "</div>"
+      + "<div class='hb-cfpic'>" + hbPlantSvg(days2, { memos: hb ? hb.leaves.length : 0 }) + "</div>"
+      + "<div class='hb-cfstamp'><b>やった</b><small>" + hbMd(cf.day) + "</small></div>"
+      + "<div class='hb-cfres'>水やりしたよ。" + days2 + "日目。" + (isMs ? "<small>" + hbStageName(days2) + "になった！ 節目の葉っぱカードが待ってるよ</small>" : "<small>きょうの分は、またあとで。</small>") + "</div>"
+      + "<div class='hb-cfresbtns'>"
+      + (isMs ? "<button class='bigbtn' data-hb-cf-gopot='1'>鉢を見にいく</button>" : "")
+      + (hbPendingAsks().length ? "<button class='" + (isMs ? "subbtn" : "bigbtn") + "' data-hb-cf-next='1'>つぎを聞く</button>" : "")
+      + "<button class='" + (isMs || hbPendingAsks().length ? "subbtn" : "bigbtn") + "' data-hb-cf-close='1'>部屋にもどる</button></div>";
+  } else if (cf.phase === "no") {
+    h = "<div class='hb-cfday'>" + esc(hbRelDay(cf.day)) + " · " + esc(dayLabel(cf.day)) + "</div>"
+      + "<div class='hb-cfpic pressing'>" + hbPlantSvg(cf.days) + "<div class='spec' style='animation-delay:.85s'>" + hbPlantSvg(cf.days, { pressed: true }) + "</div></div>"
+      + "<div class='hb-cfres'>" + cf.days + "日分の姿のまま、押し花にしたよ。<small>標本帳にしまっておくね。いつでも、もう一度まける。<br>押し間違いなら、今日のうちは標本帳から戻せるよ。</small></div>"
+      + "<div class='hb-cfresbtns'><button class='bigbtn' data-hb-cf-book='1'>標本帳を見る</button><button class='subbtn' data-hb-cf-close='1'>部屋にもどる</button></div>";
+  }
+  box.innerHTML = h;
+  veil.classList.add("on");
+}
+
+/* --- 描画の入口 --- */
+function renderHabit() {
+  var box = $("habit-body");
+  if (!box) return;
+  var ttl = $("hb-ttl");
+  if (habitView.name === "detail") {
+    var hb = hbFind(habitView.id);
+    ttl.textContent = hb ? (hb.who === state.me ? hb.name : HB_NAMES[hb.who] + "の鉢") : "鉢";
+    box.innerHTML = hbDetailHtml();
+  } else if (habitView.name === "form") {
+    ttl.textContent = "種をまく";
+    box.innerHTML = hbFormHtml();
+    var inp = $("hb-rg-name");
+    if (inp) inp.value = habitForm.name;
+  } else if (habitView.name === "book") {
+    ttl.textContent = "標本帳";
+    box.innerHTML = hbBookHtml();
+  } else {
+    ttl.textContent = "習慣の部屋";
+    box.innerHTML = hbRoomHtml();
+  }
+  habitJust = null; habitNew = null;
+  hbRenderCf();
+}
+function hbGo(view, id) {
+  habitView = { name: view, id: id || null };
+  if (view !== "detail") habitVineAll = false;
+  renderHabit();
+  var bp = $("habit-body"); if (bp) bp.scrollTop = 0;
+}
+function hbAfterChange() {
+  return loadAll().then(function () { renderHabit(); });
+}
+
+/* --- 操作 --- */
+function hbWater(id) {
+  rpc("fa_habit_log", { p_habit_id: id, p_who: state.me }).then(function () {
+    return loadAll();
+  }).then(function () {
+    habitJust = id;
+    renderHabit();
+    var hb = hbFind(id), days = hb ? hbDays(hb) : 0;
+    toast(hbIsMilestone(days) ? "水やりしたよ。" + days + "日目の節目！<br>鉢をひらくと葉っぱカードがあるよ" : "水やりしたよ");
+  }).catch(function () { toast("水やりできなかった"); });
+}
+function hbAnswerCf(did) {
+  if (!habitCf || habitCf.phase !== "ask") return;
+  var id = habitCf.habitId, day = habitCf.day;
+  var before = hbFind(id);
+  var snapDays = before ? hbDays(before) : 0, snapName = before ? before.name : "";
+  rpc("fa_habit_confirm", { p_habit_id: id, p_who: state.me, p_day: day, p_did: did }).then(function () {
+    return loadAll();
+  }).then(function () {
+    if (did) {
+      var hb = hbFind(id);
+      habitCf = { habitId: id, day: day, phase: "yes", days: hb ? hbDays(hb) : snapDays + 1, name: snapName };
+    } else {
+      habitCf = { habitId: id, day: day, phase: "no", days: snapDays, name: snapName };
+    }
+    renderHabit();
+  }).catch(function () { toast("答えられなかった"); });
+}
+function hbLeafSave(m) {
+  var ta = $("hb-ms-text"), v = ta ? ta.value.trim() : "";
+  var card = $("hb-ms");
+  if (!v) {
+    if (card) { card.classList.remove("err"); void card.offsetWidth; card.classList.add("err"); }
+    if (ta) ta.focus();
+    return;
+  }
+  var id = habitView.id;
+  rpc("fa_habit_leaf_add", { p_habit_id: id, p_who: state.me, p_milestone: m, p_body: v }).then(function () {
+    return loadAll();
+  }).then(function () {
+    habitFreshLeaf = id + ":" + m;
+    renderHabit();
+    toast("葉っぱが1枚ふえたよ");
+  }).catch(function () { toast("葉っぱにできなかった"); });
+}
+function hbSow() {
+  var nameIn = $("hb-rg-name");
+  var name = nameIn ? nameIn.value.trim() : "";
+  var err = $("hb-rg-err");
+  if (!name) { if (err) err.textContent = "育てたいことを書いてね"; if (nameIn) nameIn.focus(); return; }
+  rpc("fa_habit_add", { p_who: state.me, p_name: name, p_source: habitForm.source }).then(function (r) {
+    habitForm = { name: "", source: "tap" };
+    return loadAll().then(function () { return r; });
+  }).then(function (r) {
+    habitNew = r && r.id ? r.id : null;
+    hbGo("room");
+    toast("種をまいたよ。水やりした日から芽が出るよ");
+  }).catch(function () { toast("種をまけなかった"); });
+}
+function hbRetry(id) {
+  rpc("fa_habit_retry", { p_habit_id: id, p_who: state.me }).then(function () {
+    return loadAll();
+  }).then(function () {
+    renderHabit();
+    toast("種を、もう一度まいたよ。前の押し花はそのまま残るよ");
+  }).catch(function () { toast("まき直せなかった"); });
+}
+function hbRestore(id) {
+  rpc("fa_habit_restore", { p_habit_id: id, p_who: state.me }).then(function () {
+    return loadAll();
+  }).then(function () {
+    hbGo("room");
+    toast("標本から戻したよ。確認に答えてね");
+  }).catch(function () { toast("戻せなかった（今日のうちだけ戻せるよ）"); });
+}
+
+/* --- イベント（#habit 内に委譲） --- */
+$("habit").addEventListener("click", function (e) {
+  var t = e.target.closest("button, [data-hb-go]");
+  if (!t) return;
+  if (t.hasAttribute("data-hb-go")) { hbGo(t.getAttribute("data-hb-go")); return; }
+  if (t.hasAttribute("data-hb-open")) { habitMsJust = true; hbGo("detail", t.getAttribute("data-hb-open")); return; }
+  if (t.hasAttribute("data-hb-water")) { hbWater(t.getAttribute("data-hb-water")); return; }
+  if (t.hasAttribute("data-hb-fold")) { var fk = t.getAttribute("data-hb-fold"); habitFold[fk] = !habitFold[fk]; renderHabit(); return; }
+  if (t.hasAttribute("data-hb-cf-open")) { hbOpenCf(); return; }
+  if (t.hasAttribute("data-hb-cf-yes")) { hbAnswerCf(true); return; }
+  if (t.hasAttribute("data-hb-cf-no")) { hbAnswerCf(false); return; }
+  if (t.hasAttribute("data-hb-cf-close")) { habitCf = null; renderHabit(); return; }
+  if (t.hasAttribute("data-hb-cf-next")) { hbOpenCf(); return; }
+  if (t.hasAttribute("data-hb-cf-book")) { habitCf = null; hbGo("book"); return; }
+  if (t.hasAttribute("data-hb-cf-gopot")) { var id = habitCf ? habitCf.habitId : null; habitCf = null; if (id) { habitMsJust = true; hbGo("detail", id); } else renderHabit(); return; }
+  if (t.hasAttribute("data-hb-ms-save")) { hbLeafSave(parseInt(t.getAttribute("data-hb-ms-save"), 10)); return; }
+  if (t.hasAttribute("data-hb-ms-later")) { renderHabit(); toast("また鉢をひらいた時に書けるよ"); return; }
+  if (t.hasAttribute("data-hb-vine")) { habitVineAll = !habitVineAll; renderHabit(); return; }
+  if (t.hasAttribute("data-hb-bk")) { habitBookFilter = t.getAttribute("data-hb-bk"); renderHabit(); return; }
+  if (t.hasAttribute("data-hb-again")) { hbRetry(t.getAttribute("data-hb-again")); return; }
+  if (t.hasAttribute("data-hb-restore")) { hbRestore(t.getAttribute("data-hb-restore")); return; }
+  if (t.hasAttribute("data-hb-sow")) { hbSow(); return; }
+});
+$("habit").addEventListener("input", function (e) {
+  if (e.target.id === "hb-rg-name") {
+    habitForm.name = e.target.value;
+    var p = $("hb-rg-prev");
+    if (p) { p.textContent = habitForm.name.trim() || "なにを育てよう"; p.classList.toggle("ph", !habitForm.name.trim()); }
+    var err = $("hb-rg-err"); if (err) err.textContent = "";
+  }
+});
+$("habit").addEventListener("change", function (e) {
+  if (e.target.name === "hb-rg-src") {
+    habitForm.source = e.target.value;
+    var p = $("hb-rg-prev-src");
+    if (p) p.textContent = HB_SRC[habitForm.source].desc;
+  }
+});
+$("hb-back").addEventListener("click", function () {
+  if (habitCf) { habitCf = null; renderHabit(); return; }
+  if (habitView.name !== "room") { hbGo("room"); return; }
+  show("home");
+});
+$("hb-veil").addEventListener("click", function (e) {
+  if (e.target === this && habitCf && habitCf.phase !== "ask") { habitCf = null; renderHabit(); }
+});
+
 /* ===== 部屋（他のアプリへの入口） ===== */
 function openRoom(title, url) {
   $("room-ttl").textContent = title;
@@ -3403,6 +4412,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "新しい建物「習慣の部屋」ができたよ（入口はメニューから）。二人それぞれ、習慣にしたいことを鉢にまいて、毎日の水やりで育てる場所。1日あいたら没になって、押し花として標本帳に残るよ。記録がない日は次に開いた時に「やった？」と聞くから、押し忘れても大丈夫。7日・21日…の節目には「何か変わった？」を書ける葉っぱがつくよ。ジムや6か月の家とつなげて、自動で水やりされる鉢も作れるよ" },
   { date: "2026-12-09", text: "相手の新しい動きがあると、せかいの建物とメニューに赤い「新」のしるしが付くようになったよ。トーク・ジム・6か月の家・研究所・しゃしん・やりたいこと広場が対象で、自分の写真や動画への相手のコメントでも付くよ。その場所を開くと、しるしは消えるよ" },
   { date: "2026-12-09", text: "研究所の答え方が変わったよ。間違えても正解はすぐには開かなくて、「おしい」が出てモコのヒントが届くよ。ヒントを見て答え直して、正解にたどり着いたら答え合わせが開くよ。一発で当てた時だけ「正解」で、ヒントでたどり着いたら「分かった」になるよ。最初に選んだ答えは、ありちゃんにも見えるようになったよ" },
   { date: "2026-12-07", text: "6か月の家で、2人の積み上げ時間（合計）が見えるようになったよ。タイマーより長くがんばれた日は、記録のときに「+10分」「+30分」を足せるよ。タイマーなしの日も「時間だけ足す」で自己申告できるよ" },
