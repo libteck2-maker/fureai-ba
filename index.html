@@ -65,6 +65,13 @@
   .bldg:active { transform: translateY(1px); }
   .hotspot { position: absolute; cursor: pointer; z-index: 4; }
   .hotspot:active { filter: brightness(1.1); }
+  /* ===== 新着バッジ（相手の新しい動き） ===== */
+  .newdot { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--stamp); color: #fff; border: 2px solid #fffdf4; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 rgba(0,0,0,.3); z-index: 6; pointer-events: none; animation: newpop 1.6s ease-in-out infinite; }
+  @keyframes newpop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+  .menu-box button { position: relative; }
+  .menu-box .newdot { top: 50%; right: 10px; transform: translateY(-50%); animation: none; }
+  .topbar button.iconbtn { position: relative; }
+  #btn-menu .newdot { top: -5px; right: -5px; width: 18px; height: 18px; font-size: 9px; animation: none; }
   .hotspot .sign { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); }
   .sign { background: #fffdf4; border: 2px solid #20303c; color: #20303c; font-size: 10px; padding: 1px 6px; border-radius: 3px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.22); z-index: 5; }
   .path { position: absolute; background: #e8cf92; border-radius: 3px; background-image: radial-gradient(rgba(178,138,66,.5) 1.5px, transparent 1.8px), radial-gradient(rgba(255,244,200,.65) 1.2px, transparent 1.5px); background-size: 13px 13px, 17px 17px; background-position: 0 0, 6px 8px; box-shadow: inset 0 2px 0 rgba(178,138,66,.35), inset 0 -2px 0 rgba(255,244,200,.55); }
@@ -993,6 +1000,103 @@ function loadAll() {
     });
   });
 }
+
+/* ===== 新着バッジ（相手の新しい動きが目で見て分かるように） =====
+   既読は端末の localStorage に「誰（fa_seen_<who>）×エリア」で持つ。バックエンド変更なし。
+   数えるのは相手の動きだけ（自分の行動では点かない）。
+   対象：トーク（相手のメッセージ・写真リクエスト・自分の投稿への相手のコメント）／
+   ジム（相手の積み上げ・自分の動画への相手のコメント）／6か月の家（相手の記録）／
+   研究所（しゅんや＝新しい問題と相手の補足、ありさ＝新しい回答と相手の補足）／
+   しゃしん（相手の写真）／広場（相手のやりたいこと） */
+var NEWS_AREAS = ["talk", "gym", "rally", "lab", "photos", "plaza"];
+var SCREEN_AREA = { talk: "talk", gym: "gym", rally: "rally", lab: "lab", photos: "photos", plaza: "plaza" };
+function newsSeenKey() { return "fa_seen_" + (state.me || ""); }
+function newsSeen() {
+  try { return JSON.parse(localStorage.getItem(newsSeenKey()) || "{}") || {}; }
+  catch (e) { return {}; }
+}
+function newsSaveSeen(s) {
+  try { localStorage.setItem(newsSeenKey(), JSON.stringify(s)); } catch (e) {}
+}
+function areaLatest(area) {
+  var d = state.data, o = other(), ms = 0, i;
+  if (!d || !state.me) return 0;
+  function mx(v) { if (v && v > ms) ms = v; }
+  if (area === "talk") {
+    (d.messages || []).forEach(function (m) { if (m.sender === o) mx(m.created_ms); });
+    if (d.photoRequest && d.photoRequest.by_slot === o) mx(d.photoRequest.created_ms);
+    var myMsg = {};
+    (d.messages || []).forEach(function (m) { if (m.sender === state.me) myMsg[m.id] = 1; });
+    (d.comments || []).forEach(function (c) { if (c.who === o && c.message_id && myMsg[c.message_id]) mx(c.created_ms); });
+  } else if (area === "gym") {
+    (d.workouts || []).forEach(function (w) { if (w.who === o) mx(w.created_ms); });
+    var myWk = {};
+    (d.workouts || []).forEach(function (w) { if (w.who === state.me) myWk[w.id] = 1; });
+    (d.comments || []).forEach(function (c) { if (c.who === o && c.workout_id && myWk[c.workout_id]) mx(c.created_ms); });
+  } else if (area === "rally") {
+    (d.rally || []).forEach(function (r) { if (r.who === o) mx(r.created_ms); });
+  } else if (area === "photos") {
+    (d.messages || []).forEach(function (m) { if (m.sender === o && m.kind === "photo") mx(m.created_ms); });
+  } else if (area === "plaza") {
+    (d.wishes || []).forEach(function (w) { if (w.by_slot === o) mx(w.created_ms); });
+  } else if (area === "lab") {
+    (state.quiz || []).forEach(function (q) {
+      if (state.me === "shun") mx(q.created_ms);
+      if (state.me === "ari" && q.answer) mx(q.answer.created_ms);
+      (q.notes || []).forEach(function (n) { if (n.who === o) mx(n.created_ms); });
+    });
+  }
+  return ms;
+}
+/* エリア→新着あり/なし。初回（既読記録なし）は「いまある分は見た」として初期化し、点けない */
+function newsMap() {
+  var seen = newsSeen(), out = {}, changed = false;
+  NEWS_AREAS.forEach(function (a) {
+    var lat = areaLatest(a);
+    /* 研究所はクイズ取得が終わるまで初期化しない（未取得の0で既読を潰さないため） */
+    if (seen[a] == null && state.data && (a !== "lab" || state.quizLoaded)) { seen[a] = lat; changed = true; }
+    out[a] = lat > (seen[a] || 0);
+  });
+  if (changed) newsSaveSeen(seen);
+  return out;
+}
+function markAreaSeen(area) {
+  if (!area || !state.me) return;
+  var seen = newsSeen(), lat = areaLatest(area);
+  if (lat > (seen[area] || 0)) { seen[area] = lat; newsSaveSeen(seen); }
+}
+function newdotEl() {
+  var s = document.createElement("span");
+  s.className = "newdot"; s.textContent = "新";
+  return s;
+}
+/* メニューのボタンとメニューボタン本体のドットを最新の状態に合わせる。
+   いま開いている画面のエリアは「見ている」ので既読にする */
+function refreshNews() {
+  if (!state.me || !state.data) return;
+  var cur = SCREEN_AREA[state.screen];
+  if (cur) markAreaSeen(cur);
+  var news = newsMap();
+  state.news = news;
+  document.querySelectorAll("#menu [data-go]").forEach(function (b) {
+    var a = b.getAttribute("data-go"), old = b.querySelector(".newdot");
+    if (news[a] && !old) b.appendChild(newdotEl());
+    if (!news[a] && old) old.remove();
+  });
+  var any = NEWS_AREAS.some(function (a) { return news[a]; });
+  var mb = $("btn-menu");
+  if (mb) {
+    var md = mb.querySelector(".newdot");
+    if (any && !md) mb.appendChild(newdotEl());
+    if (!any && md) md.remove();
+  }
+  /* 世界マップのホットスポット（renderHome済みの要素もその場で合わせる） */
+  document.querySelectorAll("#map .hotspot[data-news-area]").forEach(function (el) {
+    var a = el.getAttribute("data-news-area"), od = el.querySelector(".newdot");
+    if (news[a] && !od) el.appendChild(newdotEl());
+    if (!news[a] && od) od.remove();
+  });
+}
 /* 署名URLの取得も、アップロードと同じ生fetch方式にする。
    supabase-js の createSignedUrls は実機で失敗しても握り潰され、
    写真が永久に「読み込み中」になる不具合があったため使わない。
@@ -1102,11 +1206,13 @@ function show(name) {
   if (name === "gym") { ensureGymUrls(); renderGym(); }
   if (name === "lab") { renderLab(); loadQuiz(); }
   if (name === "rally") { ensureRallyVideo(); renderRally(); renderRallyAxis(); }
+  if (SCREEN_AREA[name]) { markAreaSeen(SCREEN_AREA[name]); refreshNews(); }
 }
 function renderAll() {
   if (!state.data) return;
   renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis(); renderLab();
   if (state.screen === "cmt" && state.cmtTarget) renderCmtScreen();
+  refreshNews();
 }
 
 /* ===== ドット絵キャラ ===== */
@@ -1488,6 +1594,14 @@ function renderHome() {
     map.appendChild(el);
     return el;
   }
+  /* 新着があるエリアのホットスポットには「新」ドットを付ける */
+  var news = newsMap();
+  function spotA(left, top, width, height, label, area, onClick) {
+    var el = spot(left, top, width, height, label, onClick);
+    el.setAttribute("data-news-area", area);
+    if (news[area]) el.appendChild(newdotEl());
+    return el;
+  }
 
   /* ありさ作の世界地図＋同テイストで描いた建物パーツ */
   function bldg(src, left, top, width) {
@@ -1501,9 +1615,9 @@ function renderHome() {
   bldg("assets/b-sekisho.png", "0%", "20.3%", "23%");
   spot("27%", "12.4%", "27%", "16.5%", "ふたりのいえ", function () { show("diary"); });
   spot("53%", "5.2%", "24%", "20.5%", "りんごの木", function () { show("badges"); });
-  spot("8%", "34%", "30%", "16%", "いけ", function () { show("photos"); });
-  spot("45%", "26.9%", "20%", "16.5%", "ふたり", function () { show("talk"); });
-  spot("62%", "45.9%", "33%", "18.5%", "すーぱー", function () { show("plaza"); });
+  spotA("8%", "34%", "30%", "16%", "いけ", "photos", function () { show("photos"); });
+  spotA("45%", "26.9%", "20%", "16.5%", "ふたり", "talk", function () { show("talk"); });
+  spotA("62%", "45.9%", "33%", "18.5%", "すーぱー", "plaza", function () { show("plaza"); });
   spot("75%", "0%", "24.5%", "21%", "ゲーセン", function () { show("game"); });
   spot("1%", "0.7%", "21%", "22%", "えいがかん", function () { openRoom("しちょうノート", "https://libteck2-maker.github.io/hayashi-notes/"); });
   spot("0%", "20.3%", "23%", "19%", "せきしょ", function () { openRoom("狩場の関所", "https://libteck2-maker.github.io/kariba-sekisho/"); });
@@ -1516,12 +1630,12 @@ function renderHome() {
   gymImg.src = "assets/b-gym2.png"; gymImg.alt = "ジム";
   gymImg.style.cssText = "position:absolute;left:4%;top:55.5%;width:26%;z-index:2;pointer-events:none";
   map.appendChild(gymImg);
-  spot("4%", "55.5%", "26%", "15.5%", "ジム", function () { show("gym"); });
+  spotA("4%", "55.5%", "26%", "15.5%", "ジム", "gym", function () { show("gym"); });
   spot("51.5%", "74%", "9%", "21.5%", "えんぴつのいえ", function () { openRoom("書く筋肉", "https://libteck2-maker.github.io/kaite-sodateru/"); });
   bldg("assets/b-rally2.png", "66%", "70%", "26%");
-  spot("66%", "70%", "26%", "23.5%", "6か月の家", function () { show("rally"); });
+  spotA("66%", "70%", "26%", "23.5%", "6か月の家", "rally", function () { show("rally"); });
   bldg("assets/b-lab.png?v=1", "31%", "69%", "22%");
-  spot("31%", "69%", "22%", "17%", "研究所", function () { show("lab"); });
+  spotA("31%", "69%", "22%", "17%", "研究所", "lab", function () { show("lab"); });
 
   /* 天気の表現（既存の天気データに連動） */
   var wx = document.createElement("div");
@@ -2209,8 +2323,10 @@ function canAsk() { return state.me === "ari"; }
 function loadQuiz() {
   return rpc("fa_quiz_list", {}).then(function (r) {
     state.quiz = (r && r.questions) || [];
+    state.quizLoaded = true;
     renderLab();
     labEnsureHints();
+    refreshNews();
   }).catch(function () {});
 }
 
@@ -3287,6 +3403,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "相手の新しい動きがあると、せかいの建物とメニューに赤い「新」のしるしが付くようになったよ。トーク・ジム・6か月の家・研究所・しゃしん・やりたいこと広場が対象で、自分の写真や動画への相手のコメントでも付くよ。その場所を開くと、しるしは消えるよ" },
   { date: "2026-12-09", text: "研究所の答え方が変わったよ。間違えても正解はすぐには開かなくて、「おしい」が出てモコのヒントが届くよ。ヒントを見て答え直して、正解にたどり着いたら答え合わせが開くよ。一発で当てた時だけ「正解」で、ヒントでたどり着いたら「分かった」になるよ。最初に選んだ答えは、ありちゃんにも見えるようになったよ" },
   { date: "2026-12-07", text: "6か月の家で、2人の積み上げ時間（合計）が見えるようになったよ。タイマーより長くがんばれた日は、記録のときに「+10分」「+30分」を足せるよ。タイマーなしの日も「時間だけ足す」で自己申告できるよ" },
   { date: "2026-12-07", text: "トークで写真をまとめて送れるようになったよ。アルバムから何枚か選ぶと、順番に全部送れるよ（1回に10枚まで）。写真自体も少し軽くしたので、送るのが速くなったよ" },
