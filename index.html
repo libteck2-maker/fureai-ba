@@ -1258,8 +1258,10 @@ function refreshPushUI() {
     else { b.textContent = "通知を受け取る"; st.textContent = "許可は取れています。押すとこの端末を登録します。"; }
   }).catch(function () { st.textContent = ""; });
 }
-/* 相手への通知依頼（送信成功後に呼ぶ。失敗しても送信フローは止めない） */
-function notifyPartner(type, text) {
+/* 相手への通知依頼（送信成功後に呼ぶ。失敗しても送信フローは止めない）
+   go は「通知をタップしたら開く場所」の追加情報（コメントの対象など）。
+   画面の対応付け自体は fa-notify 側が type から決める。 */
+function notifyPartner(type, text, go) {
   try {
     fetch(SUPABASE_URL + "/functions/v1/fa-notify", {
       method: "POST",
@@ -1268,7 +1270,7 @@ function notifyPartner(type, text) {
         "Authorization": "Bearer " + SUPABASE_ANON_KEY,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ secret: state.secret, from: state.me, type: type, text: text || null })
+      body: JSON.stringify({ secret: state.secret, from: state.me, type: type, text: text || null, go: go || null })
     }).catch(function () {});
   } catch (e) {}
 }
@@ -2293,7 +2295,7 @@ function renderCmtScreen() {
   list.scrollTop = list.scrollHeight;
 }
 function afterCmtSent(notifyText) {
-  notifyPartner("comment", notifyText);
+  notifyPartner("comment", notifyText, { cmt_id: state.cmtTarget, cmt_kind: state.cmtKind === "gym" ? "gym" : "msg" });
   return loadAll();
 }
 function cmtArgs(extra) {
@@ -4517,6 +4519,8 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "通知をタップすると、その通知の部屋がそのまま開くようになったよ。トークの通知ならトーク、ジムならジム、研究所なら研究所、タイマーの通知なら6か月の家。コメントの通知は、その写真・動画のコメント画面まで開くよ" },
+  { date: "2026-12-09", text: "左はしから右へスワイプすると、ホームにもどれるようになったよ（コメントの画面では、もとの画面にもどるよ）。横スクロールする場所や、文字を打つ欄の上からは発動しないようにしてあるよ" },
   { date: "2026-12-09", text: "トークを開いた時や、文字を打った時に、表示が過去の話へ飛んでしまうのを直したよ。中身が変わっていない時は一覧を作り直さないようにして、開いた直後は写真の読み込みが終わるまで一番下に合わせ続けるようにしたよ。文字を打つ時にちょっと戻ってカクつく感じも、打つたびにスクロールへ触らないようにして直したよ" },
   { date: "2026-12-09", text: "ホーム画面のアイコンに、新着の件数の数字が出るようになったよ。相手の新しい動きの数だけ増えて、アプリを開いて見ると減っていくよ。数字はホーム画面に追加したアプリのアイコンに出るので、まだ追加していない場合は「ホーム画面に追加」してね" },
   { date: "2026-12-09", text: "新しい建物「習慣の部屋」ができたよ（世界マップの研究所の右隣／メニューからも入れるよ）。二人それぞれ、習慣にしたいことを鉢にまいて、毎日の水やりで育てる場所。1日あいたら没になって、押し花として標本帳に残るよ。記録がない日は次に開いた時に「やった？」と聞くから、押し忘れても大丈夫。7日・21日…の節目には「何か変わった？」を書ける葉っぱがつくよ。ジムや6か月の家とつなげて、自動で水やりされる鉢も作れるよ" },
@@ -4610,7 +4614,19 @@ function renderSettings() {
 /* ===== 初期化・イベント ===== */
 function enterApp() {
   show("home");
-  loadAll().catch(function () { toast("読み込めなかった。合言葉を確認してね"); show("gate"); });
+  loadAll().then(function () { applyPendingGo(); }).catch(function () { toast("読み込めなかった。合言葉を確認してね"); show("gate"); });
+}
+/* 通知タップの行き先を実際に開く（コメント通知はそのコメント画面まで開く） */
+function applyGo(g) {
+  if (!g || !g.screen) return;
+  if (g.screen === "cmt" && g.cmt_id) { openComments(g.cmt_id, g.cmt_kind || "msg"); return; }
+  if (SCREENS.indexOf(g.screen) >= 0 && g.screen !== "gate") show(g.screen);
+}
+function applyPendingGo() {
+  if (!state.pendingGo) return;
+  var g = state.pendingGo;
+  state.pendingGo = null;
+  applyGo(g);
 }
 $("gate-go").addEventListener("click", function () {
   var v = $("secret-in").value.trim();
@@ -4652,6 +4668,37 @@ $("btn-send").addEventListener("click", sendText);
 /* 本人が自分でスクロールし始めたら、写真の読み込みに合わせた自動追随を止めるための印 */
 $("talklist").addEventListener("wheel", function () { $("talklist")._faUserMoved = true; state.talkPinUntil = 0; });
 $("talklist").addEventListener("touchmove", function () { $("talklist")._faUserMoved = true; state.talkPinUntil = 0; });
+
+/* 左端から右へのスワイプで「もどる」（ホームへ。コメント画面では元の画面へ）。
+   バッティング回避：左端24px以内から始まった横移動だけを対象にし、
+   横スクロールできる要素の上から始まったもの・入力欄から始まったものは対象外。
+   縦方向のスクロール（|dy| が大きい）でも発動しない。 */
+var edgeSwipe = null;
+document.addEventListener("touchstart", function (e) {
+  edgeSwipe = null;
+  if (e.touches.length !== 1) return;
+  if (state.screen === "home" || state.screen === "gate") return;
+  var t = e.touches[0];
+  if (t.clientX > 24) return;
+  for (var n = e.target; n && n !== document.body; n = n.parentElement) {
+    if (n.tagName === "INPUT" || n.tagName === "TEXTAREA" || n.tagName === "SELECT") return;
+    var cs = window.getComputedStyle(n);
+    if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && n.scrollWidth > n.clientWidth) return;
+  }
+  edgeSwipe = { x: t.clientX, y: t.clientY, done: false };
+}, { passive: true });
+document.addEventListener("touchmove", function (e) {
+  if (!edgeSwipe || edgeSwipe.done) return;
+  var t = e.touches[0];
+  var dx = t.clientX - edgeSwipe.x, dy = t.clientY - edgeSwipe.y;
+  if (dx >= 70 && Math.abs(dy) <= 40) {
+    edgeSwipe.done = true;
+    if (state.screen === "cmt") show(state.cmtReturn || "talk");
+    else show("home");
+  }
+}, { passive: true });
+document.addEventListener("touchend", function () { edgeSwipe = null; });
+document.addEventListener("touchcancel", function () { edgeSwipe = null; });
 $("wish-add").addEventListener("click", function () {
   var t = $("wish-in").value.trim();
   if (!t) { toast("やりたいことを書いてね"); return; }
@@ -4713,6 +4760,15 @@ function autoRefresh() {
 }
 document.addEventListener("visibilitychange", function () { if (!document.hidden) autoRefresh(); });
 window.addEventListener("focus", autoRefresh);
+/* 通知タップでアプリが既に開いていた場合、SWから行き先が届く */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", function (e) {
+    var g = e.data && e.data.fa_go;
+    if (!g) return;
+    if (state.data) applyGo(g);
+    else state.pendingGo = g;
+  });
+}
 document.querySelectorAll("[data-setwho]").forEach(function (b) {
   b.addEventListener("click", function () {
     state.me = b.getAttribute("data-setwho");
@@ -4739,6 +4795,16 @@ $("btn-wipe").addEventListener("click", function () {
   localStorage.removeItem("fa_me");
   location.reload();
 });
+
+/* 通知タップで新規に開かれた時の行き先（?go=画面名。コメントは ?go=cmt&kind=msg|gym&id=対象ID） */
+try {
+  var qs = new URLSearchParams(location.search);
+  var goScreen = qs.get("go");
+  if (goScreen) {
+    state.pendingGo = { screen: goScreen, cmt_id: qs.get("id") || null, cmt_kind: qs.get("kind") || null };
+    history.replaceState(null, "", location.pathname);
+  }
+} catch (e) {}
 
 if (state.secret && state.me) {
   rpc("fa_bootstrap", {}).then(function () { enterApp(); }).catch(function () { show("gate"); });

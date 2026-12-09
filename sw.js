@@ -44,8 +44,8 @@ function badgeIncrement() {
 }
 
 /* ===== 相手の動きかどうかの判定 =====
-   fa-notify の送信ペイロードは現行 {title, body} のみで種別を含まないため、
-   本文のパターンで判定する（ペイロードに type が入るようになったらそちらを優先）。
+   fa-notify の送信ペイロードには type が含まれるのでそれを優先し、
+   無い場合だけ本文のパターンで判定する（旧ペイロード互換）。
    相手の動きは fa-notify が必ず「<相手の表示名>が／の／：」で本文を始める
    （しゅんや／ありさ）。タイマー終了は本人の出来事で、本文はタイマーの文言
    そのものか「タイマーが終わったよ」なので、この形にはならない。 */
@@ -60,15 +60,25 @@ self.addEventListener('push', function (e) {
   var d = { title: 'ふれあい場', body: 'トークが届いたよ' };
   try { if (e.data) d = Object.assign(d, e.data.json()); } catch (err) {}
   var jobs = [self.registration.showNotification(d.title, {
-    body: d.body, tag: 'fa-talk'
+    body: d.body, tag: 'fa-talk',
+    data: { screen: d.screen || null, cmt_id: d.cmt_id || null, cmt_kind: d.cmt_kind || null }
   })];
   if (isPartnerPush(d)) jobs.push(badgeIncrement());
   e.waitUntil(Promise.all(jobs.map(function (p) { return Promise.resolve(p).catch(function () {}); })));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var d = e.notification.data || {};
+  var go = { screen: d.screen || 'home', cmt_id: d.cmt_id || null, cmt_kind: d.cmt_kind || null };
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) { if (list[i].focus) return list[i].focus(); }
-    return clients.openWindow('./');
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.focus) { try { c.postMessage({ fa_go: go }); } catch (err) {} return c.focus(); }
+    }
+    var q = '?go=' + encodeURIComponent(go.screen);
+    if (go.screen === 'cmt' && go.cmt_id) {
+      q += '&kind=' + encodeURIComponent(go.cmt_kind || 'msg') + '&id=' + encodeURIComponent(go.cmt_id);
+    }
+    return clients.openWindow('./' + q);
   }));
 });
