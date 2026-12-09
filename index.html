@@ -493,6 +493,26 @@
   .gymcell .gday { position: absolute; left: 0; bottom: 0; background: rgba(16,35,26,.75); color: #fff6dc; font-size: 10px; padding: 1px 4px; }
   @keyframes dotmove { from { transform: translateX(0); } to { transform: translateX(calc(-100% * (var(--fr) - 1) / var(--fr))); } }
   .badgegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  /* ご褒美ガチャ */
+  .rw-box { margin-top: 18px; background: linear-gradient(#fffdf4, #fdf3d3); border: 3px solid #d8c491; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.1); padding: 12px; }
+  .rw-box h3 { margin: 0 0 6px; font-size: 16px; color: #7a5a17; }
+  .rw-ticket { font-size: 14px; margin: 4px 0 8px; }
+  .rw-ticket b { color: #c9563c; font-size: 17px; }
+  .rw-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .rw-row input[type="text"] { flex: 1; min-width: 0; font-size: 15px; padding: 8px; border: 2px solid #d8c491; border-radius: 4px; background: #fff; }
+  .rw-item, .rw-spin { display: flex; align-items: center; gap: 8px; padding: 7px 8px; background: rgba(255,255,255,.65); border: 2px solid #e7d9ae; border-radius: 4px; margin: 5px 0; font-size: 14px; }
+  .rw-item .rw-x { margin-left: auto; border: none; background: none; color: #b0563a; font-size: 16px; padding: 2px 6px; }
+  .rw-spin.done { opacity: .55; }
+  .rw-spin .rw-donebtn { margin-left: auto; }
+  .rw-by { color: #8a7a4a; font-size: 12px; white-space: nowrap; }
+  .rw-sub { font-size: 13px; color: #7a6a3a; margin: 10px 0 4px; font-weight: bold; }
+  /* バッジ獲得の紙吹雪 */
+  #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 200; }
+  #confetti i { position: absolute; top: -16px; display: block; border-radius: 2px; animation: fa-fall linear forwards; }
+  @keyframes fa-fall { to { transform: translateY(108vh) rotate(560deg); } }
+  /* りんごの木の実 */
+  .treefruits { position: absolute; pointer-events: none; z-index: 3; }
+  .treefruits i { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9d8a, #e2483d 70%); box-shadow: 0 1px 1px rgba(0,0,0,.25); display: block; }
   .badgeitem { text-align: center; padding: 12px 4px 10px; background: linear-gradient(#fffdf4, #fdf3d3); border: 3px solid #d8c491; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.1); position: relative; }
   .badgeitem .bic { width: 64px; height: 68px; margin: 0 auto 4px; display: flex; align-items: flex-start; justify-content: center; filter: drop-shadow(0 3px 2px rgba(90,60,10,.35)); }
   .badgeitem.off .bname { color: #9aa39c; }
@@ -950,7 +970,7 @@
     <button data-back>← もどる</button>
     <span class="ttl">バッジ</span>
   </div>
-  <div class="body-pad"><div class="badgegrid" id="badgegrid"></div><div id="badge-note"></div></div>
+  <div class="body-pad"><div class="badgegrid" id="badgegrid"></div><div id="badge-note"></div><div id="reward-area"></div></div>
 </div>
 
 <!-- 写真 -->
@@ -1299,6 +1319,7 @@ function loadAll() {
       syncTodayWeather();
       renderAll();
       loadQuiz();
+      checkNewBadges();
     });
   });
 }
@@ -1818,6 +1839,18 @@ var MEDAL_SYMBOLS = {
   photos_10: ["########", "#......#", "#..##..#", "#......#", "########"],
   videos_7: ["#####...", "#######.", "########", "#######.", "#####..."],
   talks_100: ["########", "#.####.#", "########", "..##....", ".##....."],
+  gym_first: ["##....##", "##....##", "########", "##....##", "##....##"],
+  gym_10: ["...##...", "...##...", "..####..", "..####..", ".######."],
+  gym_50: ["..####..", ".######.", "########", ".######.", "..####.."],
+  gym_pair_7: ["##...##.", "##...##.", "##...##.", "##...##.", "###..###"],
+  lab_first: [".##.....", "..##....", "...##...", "....##..", ".#####.."],
+  lab_10q: [".####...", "#....#..", "....##..", "........", "...#...."],
+  rally_hanamaru_10: [".#....#.", "..####..", "########", "..####..", ".#....#."],
+  rally_10h: [".######.", "#...#..#", "#..##..#", "#......#", ".######."],
+  habit_milestone: ["....##..", "...####.", "..######", ".####...", "##......"],
+  habit_3pots: ["#..#..#.", "#..#..#.", ".##.##.#", "........", "########"],
+  habit_specimen: ["########", "#..##..#", "#.####.#", "#..##..#", "########"],
+  ame_no_hi: [".######.", "########", "...##...", "...##...", "..##...."],
   wish_done: ["...##...", "########", ".######.", "..####..", ".##..##."]
 };
 function medalEl(symbolKey, innerColor, gotIt, px) {
@@ -1993,6 +2026,21 @@ function renderHome() {
   bldg("assets/b-sekisho.png", "0%", "20.3%", "23%");
   spot("27%", "12.4%", "27%", "16.5%", "ふたりのいえ", function () { show("diary"); });
   spot("53%", "5.2%", "24%", "20.5%", "りんごの木", function () { show("badges"); });
+  /* バッジが増えるほど、りんごの木に実が増える（最大18こ） */
+  var nf = Math.min(badges.length, 18);
+  if (nf > 0) {
+    var fr = document.createElement("div");
+    fr.className = "treefruits";
+    fr.style.cssText = "left:53%;top:5.2%;width:24%;height:20.5%";
+    var FPOS = [[18, 30], [38, 18], [58, 26], [76, 20], [28, 48], [50, 42], [70, 48], [14, 58], [36, 64], [60, 66], [82, 58], [24, 76], [48, 80], [68, 78], [42, 32], [64, 36], [30, 22], [54, 56]];
+    for (var fi = 0; fi < nf; fi++) {
+      var dot = document.createElement("i");
+      dot.style.left = FPOS[fi][0] + "%";
+      dot.style.top = FPOS[fi][1] + "%";
+      fr.appendChild(dot);
+    }
+    map.appendChild(fr);
+  }
   spotA("8%", "34%", "30%", "16%", "いけ", "photos", function () { show("photos"); });
   spotA("45%", "26.9%", "20%", "16.5%", "ふたり", "talk", function () { show("talk"); });
   spotA("62%", "45.9%", "33%", "18.5%", "すーぱー", "plaza", function () { show("plaza"); });
@@ -2542,7 +2590,19 @@ var BADGE_CATALOG = [
   { key: "first_video", name: "はじめてのどうが",   color: "#7b4fa6", icon: "動" },
   { key: "photos_10",   name: "しゃしん10まい",     color: "#e5638c", icon: "10" },
   { key: "videos_7",    name: "どうが7よる",        color: "#4a7fc9", icon: "7" },
-  { key: "talks_100",   name: "トーク100けん",      color: "#f5b921", icon: "百" }
+  { key: "talks_100",   name: "トーク100けん",      color: "#f5b921", icon: "百" },
+  { key: "gym_first",   name: "はじめてのジム",     color: "#e07b39", icon: "ジ" },
+  { key: "gym_10",      name: "タワー10だん",       color: "#c9563c", icon: "10" },
+  { key: "gym_50",      name: "タワー50だん",       color: "#a83a5c", icon: "50" },
+  { key: "gym_pair_7",  name: "ふたりでジム7にち",  color: "#7a9e43", icon: "7" },
+  { key: "lab_first",   name: "はじめてのせいかい", color: "#4a7fc9", icon: "正" },
+  { key: "lab_10q",     name: "しつもん10もん",     color: "#5b5bd6", icon: "問" },
+  { key: "rally_hanamaru_10", name: "はなまる10こ", color: "#e5638c", icon: "花" },
+  { key: "rally_10h",   name: "ふたりで10じかん",   color: "#3d9e8f", icon: "時" },
+  { key: "habit_milestone", name: "はじめてのふしめ", color: "#6aa84f", icon: "葉" },
+  { key: "habit_3pots", name: "なえ3つ",            color: "#8bc34a", icon: "苗" },
+  { key: "habit_specimen", name: "おしばな1ごう",   color: "#b08968", icon: "標" },
+  { key: "ame_no_hi",   name: "あめのひ",           color: "#5b84c4", icon: "雨" }
 ];
 var BADGE_DESCS = {
   first_talk: "はじめて トークを送ると もらえる",
@@ -2551,6 +2611,18 @@ var BADGE_DESCS = {
   photos_10: "写真が 10まいに 届くと もらえる",
   videos_7: "動画を送った日が 7日分に 届くと もらえる",
   talks_100: "トークが 100けんに 届くと もらえる",
+  gym_first: "ジムにはじめて 積み上げると もらえる",
+  gym_10: "ジムの積み上げが 10件に 届くと もらえる",
+  gym_50: "ジムの積み上げが 50件に 届くと もらえる",
+  gym_pair_7: "ふたりが同じ日に 積んだ日が 7日に 届くと もらえる",
+  lab_first: "研究所で はじめて 正解すると もらえる",
+  lab_10q: "研究所の問題が 10問に 届くと もらえる",
+  rally_hanamaru_10: "6か月の家の はなまる（1日30分）が 10こに 届くと もらえる",
+  rally_10h: "6か月の家の ふたりの合計が 10時間に 届くと もらえる",
+  habit_milestone: "習慣の部屋で はじめて 節目（7日）に 届くと もらえる",
+  habit_3pots: "育て中の鉢が 3つに なると もらえる",
+  habit_specimen: "習慣が はじめて 押し花（標本）に なると もらえる",
+  ame_no_hi: "雨の日に 写真を送ると もらえる",
   wish_done: "やりたいことを 叶えると もらえる"
 };
 function openBadgePopup(symbolKey, innerColor, name, b, desc) {
@@ -2601,6 +2673,122 @@ function renderBadges() {
     grid.appendChild(badgeItem("wish_done", "#e8a812", b.label || "やりたいこと", "やりたいこと（" + sz + "） " + dayLabel(b.earned_on), b, "やりたいこと（" + sz + "）を 叶えた記念"));
   });
   $("badge-note").innerHTML = (d.badges || []).length ? "" : "<div class='empty'>バッジはまだないよ。記録が貯まると増えていくよ。</div>";
+  renderRewards();
+}
+
+/* ===== ご褒美ガチャ =====
+   チケットは「バッジ総数 − 回した回数」。景品は二人が足すプールからランダム。
+   当たったものは「約束」として残り、叶えたらチェックできる。 */
+function rewardTickets() {
+  var d = state.data; if (!d) return 0;
+  return (d.badges || []).length - (d.rewardSpins || []).length;
+}
+function jstDay(ms) { return new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+function renderRewards() {
+  var d = state.data; if (!d) return;
+  var area = $("reward-area"); if (!area) return;
+  var items = d.rewardItems || [];
+  var spins = d.rewardSpins || [];
+  var tickets = rewardTickets();
+  var html = "<div class='rw-box'><h3>ごほうびガチャ</h3>";
+  html += "<div class='rw-ticket'>バッジ " + (d.badges || []).length + " こ − 回した " + spins.length + " 回 ＝ あと <b>" + tickets + " 回</b> 回せるよ</div>";
+  html += "<button class='plainbtn' id='rw-spin'" + ((tickets > 0 && items.length) ? "" : " disabled") + ">ガチャを回す</button>";
+  if (!items.length) html += "<div class='rw-by'>景品がまだないよ。下から足してね</div>";
+  html += "<div class='rw-sub'>景品のプール</div>";
+  items.forEach(function (it) {
+    html += "<div class='rw-item'><span>" + esc(it.text) + "</span><span class='rw-by'>" + esc(it.added_by === "moco" ? "モコ" : (NAMES[it.added_by] || "")) + "</span><button class='rw-x' data-rw-del='" + it.id + "' aria-label='けす'>×</button></div>";
+  });
+  html += "<div class='rw-row'><input type='text' id='rw-new' placeholder='景品を足す（例：肩もみ5分）' maxlength='100'><button class='plainbtn' id='rw-add'>足す</button></div>";
+  if (spins.length) {
+    html += "<div class='rw-sub'>当たった約束</div>";
+    spins.forEach(function (s) {
+      html += "<div class='rw-spin" + (s.done_ms ? " done" : "") + "'><span>" + esc(s.item_text) + "</span><span class='rw-by'>" + esc(NAMES[s.won_by] || "") + "・" + dayLabel(jstDay(s.created_ms)) + "</span>" +
+        (s.done_ms ? "<span class='rw-by'>かなえた ✓</span>" : "<button class='plainbtn rw-donebtn' data-rw-done='" + s.id + "'>かなえた</button>") + "</div>";
+    });
+  }
+  html += "</div>";
+  area.innerHTML = html;
+  var spinBtn = $("rw-spin");
+  if (spinBtn) spinBtn.addEventListener("click", spinReward);
+  var addBtn = $("rw-add");
+  if (addBtn) addBtn.addEventListener("click", function () {
+    var v = $("rw-new").value.trim();
+    if (!v) return;
+    rpc("fa_reward_add", { p_who: state.me, p_text: v }).then(function () { return loadAll(); }).catch(function () { toast("足せなかった…"); });
+  });
+  area.querySelectorAll("[data-rw-del]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      rpc("fa_reward_remove", { p_item_id: b.getAttribute("data-rw-del") }).then(function () { return loadAll(); }).catch(function () {});
+    });
+  });
+  area.querySelectorAll("[data-rw-done]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      rpc("fa_reward_done", { p_spin_id: b.getAttribute("data-rw-done") }).then(function () { return loadAll(); }).catch(function () {});
+    });
+  });
+}
+function spinReward() {
+  rpc("fa_reward_spin", { p_who: state.me }).then(function (r) {
+    if (!r || !r.ok) {
+      toast(r && r.reason === "empty_pool" ? "景品がまだないよ" : "チケットがないよ（バッジを取ると増えるよ）");
+      return loadAll();
+    }
+    confettiBurst();
+    $("pop-box").innerHTML = "<h3>ごほうびゲット！</h3><div class='plv' style='font-size:19px;font-weight:bold'>" + esc(r.text) + "</div>" +
+      "<div class='plv'>約束として残したよ。叶えたらバッジの画面で「かなえた」を押してね</div>" +
+      "<button class='plainbtn' id='pop-close'>やったー</button>";
+    $("popup").classList.add("on");
+    $("pop-close").addEventListener("click", function () { $("popup").classList.remove("on"); });
+    return loadAll();
+  }).catch(function () { toast("回せなかった…もう一度ためしてね"); });
+}
+
+/* ===== バッジ獲得のお祝い =====
+   既読は端末ごとの localStorage。新しいバッジが増えていたら紙吹雪＋ポップアップ。
+   バッジは二人の共有実績なので、相手の端末でも開いた時に同じお祝いが出る。 */
+function confettiBurst() {
+  var box = document.createElement("div");
+  box.id = "confetti";
+  var colors = ["#f5b921", "#e5638c", "#57a773", "#4a7fc9", "#e8873a", "#7b4fa6"];
+  for (var i = 0; i < 42; i++) {
+    var p = document.createElement("i");
+    var sz = 6 + Math.random() * 7;
+    p.style.left = (Math.random() * 100) + "%";
+    p.style.width = sz + "px";
+    p.style.height = (sz * 0.62) + "px";
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+    p.style.animationDelay = (Math.random() * 0.5) + "s";
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(function () { box.remove(); }, 4200);
+}
+function checkNewBadges() {
+  var d = state.data; if (!d || !state.me) return;
+  var ids = (d.badges || []).map(function (b) { return b.id; });
+  var key = "fa_seen_badges";
+  var seen = null;
+  try { seen = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+  if (!seen) { try { localStorage.setItem(key, JSON.stringify(ids)); } catch (e) {} return; }
+  var fresh = (d.badges || []).filter(function (b) { return seen.indexOf(b.id) < 0; });
+  if (!fresh.length) return;
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch (e) {}
+  if ($("popup").classList.contains("on")) return;
+  confettiBurst();
+  var html = "<h3>バッジゲット！</h3><div id='cel-medals' style='display:flex;gap:8px;justify-content:center;margin:6px 0'></div>";
+  fresh.forEach(function (b) { html += "<div class='plv' style='font-size:16px;font-weight:bold'>" + esc(badgeName(b)) + "</div>"; });
+  html += "<div class='plv'>ごほうびガチャのチケットが " + fresh.length + " 枚 増えたよ</div>" +
+    "<button class='plainbtn' id='pop-close'>やったー</button>";
+  $("pop-box").innerHTML = html;
+  var medals = $("cel-medals");
+  fresh.forEach(function (b) {
+    var col = "#e8a812";
+    for (var i = 0; i < BADGE_CATALOG.length; i++) if (BADGE_CATALOG[i].key === b.badge_key) col = BADGE_CATALOG[i].color;
+    medals.appendChild(medalEl(b.badge_key, col, true, 4));
+  });
+  $("popup").classList.add("on");
+  $("pop-close").addEventListener("click", function () { $("popup").classList.remove("on"); });
 }
 
 /* ===== 写真 ===== */
@@ -4519,6 +4707,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "バッジが12種類増えたよ（ジム・研究所・6か月の家・習慣の部屋・天気）。新しいバッジを取ると紙吹雪でお祝いが出るようになったよ。バッジ1個につき1回「ごほうびガチャ」が回せるようになったよ（バッジの画面の下）。景品は二人が足していけるプールから出て、当たったものは約束として残るよ。モコから最初の景品を5つ入れてあるよ。あと、バッジが増えるほどホームのりんごの木に実が増えるよ" },
   { date: "2026-12-09", text: "通知をタップすると、その通知の部屋がそのまま開くようになったよ。トークの通知ならトーク、ジムならジム、研究所なら研究所、タイマーの通知なら6か月の家。コメントの通知は、その写真・動画のコメント画面まで開くよ" },
   { date: "2026-12-09", text: "左はしから右へスワイプすると、ホームにもどれるようになったよ（コメントの画面では、もとの画面にもどるよ）。横スクロールする場所や、文字を打つ欄の上からは発動しないようにしてあるよ" },
   { date: "2026-12-09", text: "トークを開いた時や、文字を打った時に、表示が過去の話へ飛んでしまうのを直したよ。中身が変わっていない時は一覧を作り直さないようにして、開いた直後は写真の読み込みが終わるまで一番下に合わせ続けるようにしたよ。文字を打つ時にちょっと戻ってカクつく感じも、打つたびにスクロールへ触らないようにして直したよ" },
