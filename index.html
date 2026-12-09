@@ -48,10 +48,11 @@
   .wdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #ffe98a; vertical-align: -1px; margin-right: 4px; flex-shrink: 0; }
 
   /* ホーム上部バー：左にレベル、右にバッジ */
-  #home-status { display: flex; align-items: center; gap: 7px; white-space: normal; overflow: visible; }
+  #home-status { display: flex; align-items: center; gap: 4px 7px; flex-wrap: wrap; white-space: normal; overflow: visible; min-width: 0; }
   .lvtag { background: #063f1e; border: 2px solid #ffe98a; border-radius: 3px; padding: 1px 9px; font-size: 16px; color: #ffe98a; flex-shrink: 0; }
-  .hbadges { margin-left: auto; display: flex; gap: 3px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-  .hbadge { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffe98a; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  .hbadges { order: 3; flex: 1 1 100%; display: flex; gap: 3px; align-items: center; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; min-width: 0; padding: 2px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .hbadges::-webkit-scrollbar { display: none; }
+  .hbadge { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffe98a; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 0 rgba(0,0,0,.3); }
   .hbadges-empty { font-size: 12px; color: #ffe98a; opacity: .85; }
 
   /* ===== 世界マップ ===== */
@@ -4707,6 +4708,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-10", text: "ホームの上のバッジが縦に積み上がって画面を占領していたのを直したよ。バッジは横1列になって、増えたら横にスクロールできるよ" },
   { date: "2026-12-09", text: "バッジが12種類増えたよ（ジム・研究所・6か月の家・習慣の部屋・天気）。新しいバッジを取ると紙吹雪でお祝いが出るようになったよ。バッジ1個につき1回「ごほうびガチャ」が回せるようになったよ（バッジの画面の下）。景品は二人が足していけるプールから出て、当たったものは約束として残るよ。モコから最初の景品を5つ入れてあるよ。あと、バッジが増えるほどホームのりんごの木に実が増えるよ" },
   { date: "2026-12-09", text: "通知をタップすると、その通知の部屋がそのまま開くようになったよ。トークの通知ならトーク、ジムならジム、研究所なら研究所、タイマーの通知なら6か月の家。コメントの通知は、その写真・動画のコメント画面まで開くよ" },
   { date: "2026-12-09", text: "左はしから右へスワイプすると、ホームにもどれるようになったよ（コメントの画面では、もとの画面にもどるよ）。横スクロールする場所や、文字を打つ欄の上からは発動しないようにしてあるよ" },
