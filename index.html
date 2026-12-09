@@ -1386,6 +1386,75 @@ function refreshNews() {
     if (news[a] && !od) el.appendChild(newdotEl());
     if (!news[a] && od) od.remove();
   });
+  syncAppBadge();
+}
+/* ===== ホーム画面アイコンの数字バッジ（Badging API） =====
+   バッジ数＝新着アイテムの合計件数（エリア単位ではなく件数）。
+   数え方は areaLatest と同じ走査を「既読より新しい相手のアイテムの件数」にしたもの。
+   ページが再計算した値を正とし、IndexedDB（fa-badge/count）に書き出して
+   Service Worker の Push 受信時の +1 と土台を共有する。
+   未対応環境（バッジAPIなし）では何もしない。 */
+function areaNewCount(area, seenMs) {
+  var d = state.data, o = other(), n = 0;
+  if (!d || !state.me) return 0;
+  function cnt(v) { if (v && v > seenMs) n++; }
+  if (area === "talk") {
+    (d.messages || []).forEach(function (m) { if (m.sender === o) cnt(m.created_ms); });
+    if (d.photoRequest && d.photoRequest.by_slot === o) cnt(d.photoRequest.created_ms);
+    var myMsg = {};
+    (d.messages || []).forEach(function (m) { if (m.sender === state.me) myMsg[m.id] = 1; });
+    (d.comments || []).forEach(function (c) { if (c.who === o && c.message_id && myMsg[c.message_id]) cnt(c.created_ms); });
+  } else if (area === "gym") {
+    (d.workouts || []).forEach(function (w) { if (w.who === o) cnt(w.created_ms); });
+    var myWk = {};
+    (d.workouts || []).forEach(function (w) { if (w.who === state.me) myWk[w.id] = 1; });
+    (d.comments || []).forEach(function (c) { if (c.who === o && c.workout_id && myWk[c.workout_id]) cnt(c.created_ms); });
+  } else if (area === "rally") {
+    (d.rally || []).forEach(function (r) { if (r.who === o) cnt(r.created_ms); });
+  } else if (area === "photos") {
+    (d.messages || []).forEach(function (m) { if (m.sender === o && m.kind === "photo") cnt(m.created_ms); });
+  } else if (area === "plaza") {
+    (d.wishes || []).forEach(function (w) { if (w.by_slot === o) cnt(w.created_ms); });
+  } else if (area === "lab") {
+    (state.quiz || []).forEach(function (q) {
+      if (state.me === "shun") cnt(q.created_ms);
+      if (state.me === "ari" && q.answer) cnt(q.answer.created_ms);
+      (q.notes || []).forEach(function (nt) { if (nt.who === o) cnt(nt.created_ms); });
+    });
+  }
+  return n;
+}
+function badgeTotal() {
+  if (!state.me || !state.data) return 0;
+  var seen = newsSeen(), total = 0;
+  NEWS_AREAS.forEach(function (a) {
+    /* 既読が未初期化のエリア（研究所のクイズ未取得時など）は数えない。
+       newsMap が初期化した後に正しい既読で数え直される */
+    if (seen[a] == null) return;
+    total += areaNewCount(a, seen[a] || 0);
+  });
+  return total;
+}
+function badgeIdbWrite(n) {
+  if (!("indexedDB" in window)) return;
+  try {
+    var rq = indexedDB.open("fa-badge", 1);
+    rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); };
+    rq.onsuccess = function () {
+      try { rq.result.transaction("kv", "readwrite").objectStore("kv").put(n, "count"); } catch (e) {}
+    };
+    rq.onerror = function () {};
+  } catch (e) {}
+}
+function syncAppBadge() {
+  if (!state.me || !state.data) return;
+  var n = badgeTotal();
+  badgeIdbWrite(n);
+  if (!("setAppBadge" in navigator)) return;
+  try {
+    if (n > 0) { var p = navigator.setAppBadge(n); if (p && p.catch) p.catch(function () {}); }
+    else if ("clearAppBadge" in navigator) { var q = navigator.clearAppBadge(); if (q && q.catch) q.catch(function () {}); }
+  } catch (e) {}
 }
 /* 署名URLの取得も、アップロードと同じ生fetch方式にする。
    supabase-js の createSignedUrls は実機で失敗しても握り潰され、
@@ -4414,6 +4483,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "ホーム画面のアイコンに、新着の件数の数字が出るようになったよ。相手の新しい動きの数だけ増えて、アプリを開いて見ると減っていくよ。数字はホーム画面に追加したアプリのアイコンに出るので、まだ追加していない場合は「ホーム画面に追加」してね" },
   { date: "2026-12-09", text: "新しい建物「習慣の部屋」ができたよ（世界マップの研究所の右隣／メニューからも入れるよ）。二人それぞれ、習慣にしたいことを鉢にまいて、毎日の水やりで育てる場所。1日あいたら没になって、押し花として標本帳に残るよ。記録がない日は次に開いた時に「やった？」と聞くから、押し忘れても大丈夫。7日・21日…の節目には「何か変わった？」を書ける葉っぱがつくよ。ジムや6か月の家とつなげて、自動で水やりされる鉢も作れるよ" },
   { date: "2026-12-09", text: "相手の新しい動きがあると、せかいの建物とメニューに赤い「新」のしるしが付くようになったよ。トーク・ジム・6か月の家・研究所・しゃしん・やりたいこと広場が対象で、自分の写真や動画への相手のコメントでも付くよ。その場所を開くと、しるしは消えるよ" },
   { date: "2026-12-09", text: "研究所の答え方が変わったよ。間違えても正解はすぐには開かなくて、「おしい」が出てモコのヒントが届くよ。ヒントを見て答え直して、正解にたどり着いたら答え合わせが開くよ。一発で当てた時だけ「正解」で、ヒントでたどり着いたら「分かった」になるよ。最初に選んだ答えは、ありちゃんにも見えるようになったよ" },
