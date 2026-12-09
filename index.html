@@ -326,6 +326,16 @@
   .lb-result.ok { background: #eef7e2; color: var(--g2); border-color: var(--g3); }
   .lb-result.ng { background: #f2f5fb; color: var(--blue); border-color: var(--blue); }
   .lb-result.ng b { color: var(--ink); }
+  .lb-result.wk { background: #eaf4ff; color: var(--blue); border-color: var(--blue); }
+  .lb-result.wk b { color: var(--ink); }
+  .lb-tag.wk { background: #cfe8ff; }
+  .lb-tag.try { background: #fff; }
+  .lb-stamp.wk { color: var(--blue); border-color: var(--blue); box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--blue); }
+  .lb-stamp.wk b { font-size: 15px; }
+  .lb-hint { background: #eef7e2; border: 2px solid var(--g3); border-radius: 3px; padding: 9px 12px 10px; margin-top: 10px; font-size: 15px; line-height: 1.55; word-break: break-word; }
+  .lb-hint .who { display: block; font-size: 11px; color: var(--g2); margin-bottom: 3px; }
+  .lb-hint.wait { background: var(--paper); border-style: dashed; border-color: var(--line); color: var(--brown); }
+  .lb-first { font-size: 12.5px; color: var(--sub); margin-top: 7px; line-height: 1.5; }
   .lb-memo { position: relative; background: var(--memo); border: 2px solid var(--ink); padding: 11px 12px 10px; margin: 16px 4px 4px; font-size: 15px; line-height: 1.55; box-shadow: 2px 3px 0 rgba(0,0,0,.12); transform: rotate(-.6deg); word-break: break-word; }
   .lb-memo::before { content: ""; position: absolute; top: -9px; left: 50%; width: 56px; height: 14px; margin-left: -28px; background: rgba(184,233,134,.85); border: 1px solid rgba(32,48,60,.25); transform: rotate(2deg); }
   .lb-memo .who { display: block; font-size: 11px; color: var(--brown); margin-bottom: 3px; }
@@ -438,6 +448,7 @@
   .lb-rv-mark { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ink); font-size: 14px; background: #fff; }
   .lb-rv-mark.ok { background: var(--okbg); }
   .lb-rv-mark.ng { background: var(--ngbg); }
+  .lb-rv-mark.wk { background: #cfe8ff; font-size: 12px; }
   .lb-rv-main { flex: 1; min-width: 0; }
   .lb-rv-q { font-size: 14px; line-height: 1.45; word-break: break-word; }
   .lb-rv-meta { font-size: 11px; color: var(--sub); margin-top: 3px; line-height: 1.5; word-break: break-word; }
@@ -2159,8 +2170,11 @@ function renderGym() {
 }
 
 /* ===== 研究所（ありちゃん検定） =====
-   ありちゃんが出題し、しゅんやが答える。即時型：選んだ瞬間に正解が開く。
-   ありちゃんは回答済みの問題にも後から補足を付け足せる。積み上がるのは正解数だけ。
+   ありちゃんが出題し、しゅんやが答える。間違えても正解はすぐ開かず、
+   「おしい」＋AIヒントで答え直し、たどり着いた時点で初めて正解が開く（2026-12-09変更）。
+   一発正解だけが「正解」で称号に数え、ヒントでたどり着いたら「分かった」扱い。
+   最初に選んだ答えはありちゃんにも見える。
+   ありちゃんは回答済みの問題にも後から補足を付け足せる。
    デザインは claude-lab-design/lab-redesign.html（クロード作）を本番組み込みしたもの。 */
 var LAB_RANKS = [[0, "見習い研究員"], [1, "研究員"], [3, "専任研究員"], [5, "主任研究員"], [10, "上席研究員"], [15, "研究室長"], [25, "副所長"], [40, "所長"], [60, "彼女のプロ候補"], [100, "彼女のプロ"]];
 function labRank(correct) {
@@ -2173,6 +2187,21 @@ function labRank(correct) {
 }
 function labDay(day) { return day ? day.slice(5).replace("-", "/") : ""; }
 function labFind(id) { return (state.quiz || []).filter(function (x) { return x.id === id; })[0]; }
+function labWrongSet(q) {
+  var s = {}, a = q.answer;
+  if (a) {
+    if (a.first_choice_idx !== null && a.first_choice_idx !== undefined) s[a.first_choice_idx] = true;
+    if (a.choice_idx !== null && a.choice_idx !== undefined) s[a.choice_idx] = true;
+  }
+  ((state.labWrong || {})[q.id] || []).forEach(function (i) { s[i] = true; });
+  return s;
+}
+function labHintHtml(q) {
+  var hh = (state.labHints || {})[q.id];
+  if (!hh || hh.status === "waiting") return "<div class='lb-hint wait'><span class='who'>ヒント</span>モコがヒントを考え中…</div>";
+  if (hh.status === "done") return "<div class='lb-hint'><span class='who'>ヒント</span>" + esc(hh.text) + "</div>";
+  return "<div class='lb-hint wait'><span class='who'>ヒント</span>ヒントは作れなかったみたい。思い出して、もう一度選んでみて</div>";
+}
 function labCorrectCount(qs) { return qs.filter(function (q) { return q.answer && q.answer.correct; }).length; }
 function labByNewest(a, b) { return (b.created_ms || 0) - (a.created_ms || 0); }
 function canAnswer() { return state.me === "shun"; }
@@ -2181,6 +2210,7 @@ function loadQuiz() {
   return rpc("fa_quiz_list", {}).then(function (r) {
     state.quiz = (r && r.questions) || [];
     renderLab();
+    labEnsureHints();
   }).catch(function () {});
 }
 
@@ -2205,7 +2235,7 @@ function renderLab() {
   labWireOnce();
   if (state.labAskOpen && $("qz-q")) state.labDraft = labCollectAsk();      /* 再描画で書きかけを消さない */
   var qs = (state.quiz || []).slice();
-  var answered = qs.filter(function (q) { return !!q.answer; });
+  var answered = qs.filter(function (q) { return q.answer && q.answer.solved; });
   var correct = labCorrectCount(qs);
   var html = labIdHtml(correct, answered.length, qs.length);
 
@@ -2214,10 +2244,10 @@ function renderLab() {
 
   var nos = labNumbers(qs);
   var stay = state.labStay || {};
-  var top = qs.filter(function (q) { return !q.answer || stay[q.id]; }).sort(labByNewest);
-  var rest = qs.filter(function (q) { return q.answer && !stay[q.id]; }).sort(labByNewest);
+  var top = qs.filter(function (q) { return !(q.answer && q.answer.solved) || stay[q.id]; }).sort(labByNewest);
+  var rest = qs.filter(function (q) { return q.answer && q.answer.solved && !stay[q.id]; }).sort(labByNewest);
   if (top.length) {
-    var waitN = top.filter(function (q) { return !q.answer; }).length;
+    var waitN = top.filter(function (q) { return !(q.answer && q.answer.solved); }).length;
     html += "<div class='lb-sec'>" + (state.me === "ari" ? "しゅんちゃんの回答待ち" : "あたらしい問題") + (waitN ? "<span class='n'>" + waitN + "</span>" : "") + "</div>";
     top.forEach(function (q) { html += labCardHtml(q, nos[q.id]); });
   }
@@ -2284,11 +2314,13 @@ function labIdHtml(correct, answeredN, askedN) {
   return h + "</section>";
 }
 
-function labStampHtml(ok) {
-  var h = ok
-    ? "<div class='lb-stamp ok' aria-hidden='true'><b>正解</b><small>ありちゃん検定</small></div>"
-    : "<div class='lb-stamp ng' aria-hidden='true'><b>おしい</b><small>記録ずみ</small></div>";
-  if (ok) {
+function labStampHtml(kind) {
+  var h;
+  if (kind === "wk") h = "<div class='lb-stamp wk' aria-hidden='true'><b>分かった</b><small>ヒントで到達</small></div>";
+  else if (kind === "try") h = "<div class='lb-stamp ng' aria-hidden='true'><b>おしい</b><small>考え中</small></div>";
+  else if (kind) h = "<div class='lb-stamp ok' aria-hidden='true'><b>正解</b><small>ありちゃん検定</small></div>";
+  else h = "<div class='lb-stamp ng' aria-hidden='true'><b>おしい</b><small>記録ずみ</small></div>";
+  if (kind === true || kind === "ok") {
     var dirs = [[-34, -26], [0, -40], [34, -26], [40, 6], [26, 34], [-26, 34], [-40, 6], [14, -38]];
     h += "<div class='lb-spark' aria-hidden='true'>";
     dirs.forEach(function (d) { h += "<i style='--dx:" + d[0] + "px;--dy:" + d[1] + "px'></i>"; });
@@ -2299,25 +2331,38 @@ function labStampHtml(ok) {
 
 function labCardHtml(q, no) {
   var a = q.answer;
-  var cls = "lb-card " + (a ? (a.correct ? "is-ok" : "is-ng") : "is-wait")
+  var solved = !!(a && a.solved), trying = !!(a && !a.solved);
+  var cls = "lb-card " + (solved ? (a.correct ? "is-ok" : "is-wk") : trying ? "is-trying" : "is-wait")
     + (state.labJust === q.id ? " just" : "") + (state.labNewId === q.id ? " lb-new" : "");
-  var tag = a ? (a.correct ? "<span class='lb-tag ok'>せいかい</span>" : "<span class='lb-tag ng'>はずれ</span>")
+  var tag = solved ? (a.correct ? "<span class='lb-tag ok'>せいかい</span>" : "<span class='lb-tag wk'>分かった</span>")
+    : trying ? "<span class='lb-tag try'>" + (state.me === "ari" ? "回答中" : "挑戦中") + "</span>"
     : (state.me === "ari" ? "<span class='lb-tag wait2'>回答待ち</span>" : "<span class='lb-tag'>かいとうまち</span>");
   var h = "<article class='" + cls + "' id='qc-" + esc(q.id) + "'>"
     + "<header class='lb-head'><span class='lb-no'>No." + ("00" + (no || 0)).slice(-3) + "</span><span>" + labDay(q.day) + " ありちゃん出題</span>" + tag + "</header>"
     + "<div class='lb-main'>";
-  if (a && state.labRedoId !== q.id) h += labStampHtml(a.correct);
+  if (a && state.labRedoId !== q.id) h += labStampHtml(solved ? (a.correct ? "ok" : "wk") : "try");
   h += "<div class='lb-q'>" + esc(q.question) + "</div><div class='lb-choices'>";
   q.choices.forEach(function (c, i) {
     var k = "<span class='k'>" + String.fromCharCode(65 + i) + "</span><span class='t'>" + esc(c) + "</span>";
     if (canAnswer() && state.labRedoId === q.id) {
       h += "<button class='lb-choice' data-lb-redo-choice='" + i + "'>" + k + "</button>";
-    } else if (a) {
-      var isC = i === q.answer_idx, isP = i === a.choice_idx, cc = "lb-choice", mk = "";
+    } else if (solved) {
+      var isC = i === q.answer_idx, isP = i === a.choice_idx, isF = !a.correct && i === a.first_choice_idx, cc = "lb-choice", mk = "";
       if (isC) { cc += " correct"; mk = "<span class='mk ok'>" + (isP ? "◎ えらんだ" : "◎ 正解") + "</span>"; }
-      else if (isP) { cc += " miss"; mk = "<span class='mk ng'>えらんだ</span>"; }
+      else if (isF) { cc += " miss"; mk = "<span class='mk ng'>最初</span>"; }
       else cc += " dim";
       h += "<button class='" + cc + "' disabled>" + k + mk + "</button>";
+    } else if (trying && canAnswer()) {
+      /* 挑戦中（しゅんや）：間違えた選択肢は押せない。正解はまだ示さない */
+      if (labWrongSet(q)[i]) h += "<button class='lb-choice miss' disabled>" + k + "<span class='mk ng'>えらんだ</span></button>";
+      else h += "<button class='lb-choice' data-qz-answer='" + esc(q.id) + ":" + i + "'>" + k + "</button>";
+    } else if (trying) {
+      /* 挑戦中（ありちゃん）：最初と最後の回答が見える。正解は点線で示す */
+      var isF2 = i === a.first_choice_idx, isL2 = i === a.choice_idx, cc2 = "lb-choice", mk2 = "";
+      if (i === q.answer_idx) { cc2 += " peek"; mk2 = "<span class='mk'>正解</span>"; }
+      else if (isF2 || isL2) { cc2 += " miss"; mk2 = "<span class='mk ng'>" + (isF2 && !isL2 ? "最初" : "えらんだ") + "</span>"; }
+      else cc2 += " dim";
+      h += "<button class='" + cc2 + "' disabled>" + k + mk2 + "</button>";
     } else if (canAnswer()) {
       h += "<button class='lb-choice' data-qz-answer='" + esc(q.id) + ":" + i + "'>" + k + "</button>";
     } else {
@@ -2330,11 +2375,14 @@ function labCardHtml(q, no) {
     if (state.labFixId === q.id) h += labFixHtml(q);
     else h += "<div class='lb-fixrow'><button class='lb-fix-btn' data-lb-fix='" + esc(q.id) + "'>正解を直す</button></div>";
   }
-  if (a && state.labRedoId !== q.id) {
+  if (solved && state.labRedoId !== q.id) {
     h += "<div class='lb-reveal'>";
-    h += a.correct
-      ? "<div class='lb-result ok'>せいかい！ ありちゃんのこと、またひとつ分かった</div>"
-      : "<div class='lb-result ng'>おしい！ 正解は <b>「" + esc(q.choices[q.answer_idx]) + "」</b></div>";
+    if (a.correct) {
+      h += "<div class='lb-result ok'>せいかい！ ありちゃんのこと、またひとつ分かった</div>";
+    } else {
+      h += "<div class='lb-result wk'>分かった！ 正解は <b>「" + esc(q.choices[q.answer_idx]) + "」</b></div>"
+        + "<div class='lb-first'>最初は「" + esc(q.choices[a.first_choice_idx]) + "」と答えて、" + (a.tries || 1) + "回目でたどり着いたよ</div>";
+    }
     if (q.comment) h += "<div class='lb-memo'><span class='who'>ありちゃんのひとこと</span>" + esc(q.comment) + "</div>";
     var notes = q.notes || [];
     if (notes.length) {
@@ -2350,12 +2398,24 @@ function labCardHtml(q, no) {
         + "<button data-qz-note='" + esc(q.id) + "'>足す</button></div>";
     }
     h += "</div>";
+  } else if (trying && state.labRedoId !== q.id) {
+    h += "<div class='lb-reveal'>";
+    if (canAnswer()) {
+      h += "<div class='lb-result ng'>おしい！ 「" + esc(q.choices[a.choice_idx]) + "」じゃないみたい</div>";
+      h += labHintHtml(q);
+      h += "<div class='lb-first'>" + ((a.tries || 1) > 1 ? (a.tries || 1) + "回目に挑戦中。" : "") + "最初に選んだ答えは、ありちゃんにも伝わってるよ</div>";
+    } else {
+      h += "<div class='lb-result ng'>最初は「" + esc(q.choices[a.first_choice_idx]) + "」と回答。まだ考え中だよ</div>";
+      if (a.choice_idx !== a.first_choice_idx) h += "<div class='lb-first'>いまのところ最後は「" + esc(q.choices[a.choice_idx]) + "」（" + (a.tries || 1) + "回目）</div>";
+      if (q.comment) h += "<div class='lb-pre'>答え合わせで開くひとこと：「" + esc(q.comment) + "」</div>";
+    }
+    h += "</div>";
   } else if (a) {
     h += "<div class='lb-fixrow'><span class='lb-fix-note'>答え直し中：選ぶと記録も書き換わるよ</span><button class='lb-fix-btn' data-lb-redo-cancel>やめる</button></div>";
   } else if (state.me === "ari" && q.comment) {
     h += "<div class='lb-pre'>答え合わせで開くひとこと：「" + esc(q.comment) + "」</div>";
   }
-  if (canAnswer() && a && state.labRedoId !== q.id) {
+  if (canAnswer() && solved && state.labRedoId !== q.id) {
     h += "<div class='lb-fixrow'><button class='lb-fix-btn' data-lb-redo='" + esc(q.id) + "'>答え直す</button></div>";
   }
   return h + "</div></article>";
@@ -2467,7 +2527,67 @@ function labMarkOk() {
   });
 }
 
-/* --- 回答（即時型） --- */
+/* --- 回答（ヒント制：間違えても正解は開かず、ヒントで答え直す） --- */
+function labApplyAnswer(qid, idx, r) {
+  var q = labFind(qid);
+  if (!q) return;
+  var prev = q.answer;
+  q.answer = {
+    choice_idx: idx,
+    correct: !!(r && r.correct),
+    first_choice_idx: (r && r.first_choice_idx !== null && r.first_choice_idx !== undefined)
+      ? r.first_choice_idx : (prev ? prev.first_choice_idx : idx),
+    tries: (r && r.tries) || (prev ? (prev.tries || 1) + 1 : 1),
+    solved: !!(r && r.solved)
+  };
+  if (!q.answer.solved) {
+    state.labWrong = state.labWrong || {};
+    state.labWrong[qid] = state.labWrong[qid] || [];
+    if (state.labWrong[qid].indexOf(idx) < 0) state.labWrong[qid].push(idx);
+  }
+}
+
+var LAB_HINT_POLL_MS = 2500;
+function labStartHint(qid, wrongIdx, force) {
+  state.labHints = state.labHints || {};
+  var cur = state.labHints[qid];
+  if (cur && cur.status === "waiting" && !force) return;
+  state.labHints[qid] = { status: "waiting", id: null, text: "" };
+  rpc("fa_quiz_hint_request", { p_question_id: qid, p_wrong_idx: wrongIdx }).then(function (r) {
+    var h = state.labHints && state.labHints[qid];
+    if (!h || h.status !== "waiting") return;
+    h.id = r && r.id;
+    labPollHint(qid, 0);
+  }).catch(function () {
+    var h = state.labHints && state.labHints[qid];
+    if (h && h.status === "waiting") { h.status = "error"; renderLab(); }
+  });
+}
+function labPollHint(qid, n) {
+  var h = state.labHints && state.labHints[qid];
+  if (!h || h.status !== "waiting" || !h.id) return;
+  if (n > 48) { h.status = "error"; renderLab(); return; }
+  rpc("fa_quiz_hint_result", { p_id: h.id }).then(function (r) {
+    var h2 = state.labHints && state.labHints[qid];
+    if (!h2 || h2.status !== "waiting") return;
+    if (r && r.status === "done" && r.hint) { h2.status = "done"; h2.text = r.hint; renderLab(); }
+    else if (r && r.status === "error") { h2.status = "error"; renderLab(); }
+    else setTimeout(function () { labPollHint(qid, n + 1); }, LAB_HINT_POLL_MS);
+  }).catch(function () {
+    setTimeout(function () { labPollHint(qid, n + 1); }, LAB_HINT_POLL_MS);
+  });
+}
+/* 挑戦中のまま閉じて開き直した時など、ヒント未取得なら取りに行く */
+function labEnsureHints() {
+  if (!canAnswer()) return;
+  (state.quiz || []).forEach(function (q) {
+    if (q.answer && !q.answer.solved) {
+      state.labHints = state.labHints || {};
+      if (!state.labHints[q.id]) labStartHint(q.id, q.answer.choice_idx, false);
+    }
+  });
+}
+
 function labAnswer(btn) {
   var parts = btn.getAttribute("data-qz-answer").split(":");
   var qid = parts[0], idx = parseInt(parts[1], 10);
@@ -2478,18 +2598,24 @@ function labAnswer(btn) {
   btn.classList.add("pressed");
   var tag = card.querySelector(".lb-tag"); if (tag) tag.textContent = "判定中…";
   rpc("fa_quiz_answer", { p_question_id: qid, p_choice_idx: idx }).then(function (r) {
-    var q = labFind(qid);
+    var q0 = labFind(qid);
+    var wasNew = !(q0 && q0.answer);
     var before = labCorrectCount(state.quiz || []);
-    if (q) q.answer = { choice_idx: idx, correct: !!r.correct };
+    labApplyAnswer(qid, idx, r);
     var after = labCorrectCount(state.quiz || []);
     state.labStay = state.labStay || {};
     state.labStay[qid] = true;          /* 答えたカードはその場に残す（下へ飛ばさない） */
     state.labJust = qid;
     state.labRankFrom = before;
-    notifyPartner("quiz_answer");
-    renderLab();
-    var rb = labRank(before), ra = labRank(after);
-    if (ra.name !== rb.name) setTimeout(function () { labRankUp(ra); }, 1300);
+    if (wasNew) notifyPartner("quiz_answer");
+    if (r && r.solved) {
+      renderLab();
+      var rb = labRank(before), ra = labRank(after);
+      if (ra.name !== rb.name) setTimeout(function () { labRankUp(ra); }, 1300);
+    } else {
+      labStartHint(qid, idx, true);
+      renderLab();
+    }
   }).catch(function (e) {
     toast("答えられなかったよ：" + (e.message || e));
     loadQuiz();
@@ -2626,17 +2752,23 @@ function labFillDummy(items) {
 function labRedoAnswer(qid, idx) {
   var before = labCorrectCount(state.quiz || []);
   rpc("fa_quiz_redo_answer", { p_question_id: qid, p_choice_idx: idx, p_who: "shun" }).then(function (r) {
-    var q = labFind(qid);
-    if (q) q.answer = { choice_idx: idx, correct: !!r.correct };
+    state.labWrong = state.labWrong || {};
+    state.labWrong[qid] = [];          /* やり直しは記録の書き換え。間違え履歴もここから */
+    labApplyAnswer(qid, idx, r);
     var after = labCorrectCount(state.quiz || []);
     state.labRedoId = null;
     state.labStay = state.labStay || {};
     state.labStay[qid] = true;
     state.labJust = qid;
     state.labRankFrom = before;
-    renderLab();
-    var rb = labRank(before), ra = labRank(after);
-    if (ra.idx > rb.idx) setTimeout(function () { labRankUp(ra); }, 1300);
+    if (r && r.solved) {
+      renderLab();
+      var rb = labRank(before), ra = labRank(after);
+      if (ra.idx > rb.idx) setTimeout(function () { labRankUp(ra); }, 1300);
+    } else {
+      labStartHint(qid, idx, true);
+      renderLab();
+    }
   }).catch(function (e) {
     toast("直せなかったよ：" + (e.message || e));
     state.labRedoId = null;
@@ -2679,16 +2811,17 @@ function labReviewHtml(answered, correct) {
     var pq = labFind(state.labPractice.qid);
     if (pq) h += labPracticeHtml(pq);
   }
-  h += "<div class='lb-rv-tools'><span class='lb-rv-sum'>せいかい " + correct + " / かいとう " + answered.length + "</span>"
+  var wkN = answered.filter(function (q) { return q.answer && !q.answer.correct; }).length;
+  h += "<div class='lb-rv-tools'><span class='lb-rv-sum'>せいかい " + correct + (wkN ? " ・ 分かった " + wkN : "") + " / かいとう " + answered.length + "</span>"
     + "<span class='lb-rv-filters'><button data-lb-rv-filter='all' class='" + (!wrongOnly ? "on" : "") + "'>全部</button><button data-lb-rv-filter='wrong' class='" + (wrongOnly ? "on" : "") + "'>まちがえた問題だけ</button></span></div>";
   if (!list.length) h += "<div class='lb-rv-none'>まちがえた問題はないよ。すごい！</div>";
   list.forEach(function (q) {
     var a = q.answer, ok = a.correct;
-    h += "<div class='lb-rv'><span class='lb-rv-mark " + (ok ? "ok" : "ng") + "'>" + (ok ? "○" : "×") + "</span>"
+    h += "<div class='lb-rv'><span class='lb-rv-mark " + (ok ? "ok" : "wk") + "'>" + (ok ? "○" : "分") + "</span>"
       + "<div class='lb-rv-main'><div class='lb-rv-q'>" + esc(q.question) + "</div>"
       + "<div class='lb-rv-meta'>"
       + (ok ? "正解：「" + esc(q.choices[q.answer_idx]) + "」"
-            : "あなた：「" + esc(q.choices[a.choice_idx]) + "」 ／ 正解：「" + esc(q.choices[q.answer_idx]) + "」")
+            : "最初：「" + esc(q.choices[a.first_choice_idx]) + "」 ／ 正解：「" + esc(q.choices[q.answer_idx]) + "」 ・ ヒントで分かった（" + (a.tries || 1) + "回目）")
       + " ・ " + labDay(q.day) + ((q.notes && q.notes.length) ? " ・ 補足" + q.notes.length + "件" : "")
       + "</div></div>"
       + "<button class='lb-rv-btn' data-lb-practice='" + esc(q.id) + "'>もう一度</button></div>";
@@ -3154,6 +3287,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-09", text: "研究所の答え方が変わったよ。間違えても正解はすぐには開かなくて、「おしい」が出てモコのヒントが届くよ。ヒントを見て答え直して、正解にたどり着いたら答え合わせが開くよ。一発で当てた時だけ「正解」で、ヒントでたどり着いたら「分かった」になるよ。最初に選んだ答えは、ありちゃんにも見えるようになったよ" },
   { date: "2026-12-07", text: "6か月の家で、2人の積み上げ時間（合計）が見えるようになったよ。タイマーより長くがんばれた日は、記録のときに「+10分」「+30分」を足せるよ。タイマーなしの日も「時間だけ足す」で自己申告できるよ" },
   { date: "2026-12-07", text: "トークで写真をまとめて送れるようになったよ。アルバムから何枚か選ぶと、順番に全部送れるよ（1回に10枚まで）。写真自体も少し軽くしたので、送るのが速くなったよ" },
   { date: "2026-12-06", text: "研究所の「正解を直す」の保存ボタンが見えなくなっていたのを直したよ。大きな緑の「この正解で保存する」ボタンになったよ。ついでに6か月の家の「記録してスタンプ」ボタンも同じ理由で薄くなっていたので直したよ" },
