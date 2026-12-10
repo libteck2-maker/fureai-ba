@@ -1184,6 +1184,7 @@ var state = {
   me: localStorage.getItem("fa_me") || "",
   data: null,
   mediaUrls: {},
+  mediaUrlExp: {},
   mediaRetried: {},
   mediaFailed: {},
   screen: "gate",
@@ -1529,6 +1530,14 @@ function refreshMediaUrls() {
   });
   paths.push("rally/movie.mp4");
   if (!paths.length) return Promise.resolve();
+  // 署名URLは期限（1時間）内なら使い回す。毎回取り直すとURLが変わって
+  // ブラウザのキャッシュが効かず、写真が全部読み込み直しになって
+  // トークの表示位置が飛ぶ主因になっていた。残り5分を切った分だけ取り直す。
+  var now = Date.now();
+  var todo = paths.filter(function (p) {
+    return !state.mediaUrls[p] || !state.mediaUrlExp[p] || state.mediaUrlExp[p] < now + 5 * 60 * 1000;
+  });
+  if (!todo.length) return Promise.resolve();
   function attempt() {
     return fetch(SUPABASE_URL + "/storage/v1/object/sign/fa-media", {
       method: "POST",
@@ -1537,13 +1546,16 @@ function refreshMediaUrls() {
         "Authorization": "Bearer " + SUPABASE_ANON_KEY,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ expiresIn: 3600, paths: paths })
+      body: JSON.stringify({ expiresIn: 3600, paths: todo })
     }).then(function (res) {
       if (!res.ok) throw new Error("sign " + res.status);
       return res.json();
     }).then(function (rows) {
       (rows || []).forEach(function (r) {
-        if (r.path && r.signedURL) state.mediaUrls[r.path] = SUPABASE_URL + "/storage/v1" + r.signedURL;
+        if (r.path && r.signedURL) {
+          state.mediaUrls[r.path] = SUPABASE_URL + "/storage/v1" + r.signedURL;
+          state.mediaUrlExp[r.path] = Date.now() + 50 * 60 * 1000;
+        }
       });
     });
   }
@@ -2189,6 +2201,58 @@ function reqState() {
   if (!r) return null;
   return { by: r.by_slot, target: r.target_slot, mine: r.target_slot === state.me, waiting: r.by_slot === state.me };
 }
+function talkMsgEl(m) {
+  var el = document.createElement("div");
+  el.className = "msg " + (m.sender === state.me ? "me" : "you");
+  el.dataset.ms = m.created_ms;
+  el.dataset.mid = m.id;
+  el.dataset.day = m.day;
+  el.dataset.murl = m.media_path ? (state.mediaUrls[m.media_path] || "") : "";
+  el.dataset.mfailed = m.media_path && state.mediaFailed[m.media_path] ? "1" : "";
+  var html = "<span class='who'>" + esc(NAMES[m.sender]) + "</span>";
+  if (m.kind === "photo") {
+    var u = state.mediaUrls[m.media_path];
+    if (state.mediaFailed[m.media_path]) html += "（写真を表示できなかった）";
+    else if (u) html += "<img src='" + esc(u) + "' alt='写真' data-mpath='" + esc(m.media_path) + "' onerror='onMediaImgError(this)'>";
+    else html += "（写真を読み込み中）";
+  } else if (m.kind === "video") {
+    var vu = state.mediaUrls[m.media_path];
+    html += vu ? "<video src='" + esc(vu) + "' controls playsinline preload='metadata'></video>" : "（動画を読み込み中）";
+  }
+  if (m.body) html += "<span>" + esc(m.body) + "</span>";
+  html += "<span class='tm'>" + timeLabel(m.created_ms) + "</span>";
+  if (m.kind === "photo" || m.kind === "video") html += cmtBarHtml(m);
+  el.innerHTML = html;
+  return el;
+}
+function talkSepEl(m) {
+  var sep = document.createElement("div");
+  sep.className = "daysep"; sep.textContent = dayLabel(m.day);
+  sep.dataset.day = m.day;
+  return sep;
+}
+function talkBindCmt(scope) {
+  scope.querySelectorAll("[data-cmt]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openComments(btn.getAttribute("data-cmt")); });
+  });
+}
+/* 足した・差し替えたメッセージ内の写真が読み終わった時、一番下に
+   張り付いている状態なら合わせ直す（履歴閲覧中は何もしない） */
+function talkPinMedia(scope, stick) {
+  var list = $("talklist");
+  scope.querySelectorAll("img, video").forEach(function (el) {
+    var adjust = function () {
+      if (state.screen !== "talk") return;
+      var pin = state.talkPinUntil && Date.now() < state.talkPinUntil;
+      if ((stick || pin) && !list._faUserMoved) list.scrollTop = list.scrollHeight;
+    };
+    if (el.tagName === "IMG") {
+      if (!(el.complete && el.naturalHeight)) el.addEventListener("load", adjust);
+    } else {
+      el.addEventListener("loadedmetadata", adjust);
+    }
+  });
+}
 function renderTalk() {
   var d = state.data; if (!d) return;
   var rs = reqState();
@@ -2204,32 +2268,115 @@ function renderTalk() {
   $("btn-vid").disabled = !!lock;
   $("btn-photoreq").disabled = !!rs;
 
+  var list = $("talklist");
+  var allMsgs = d.messages || [];
+  if (!state.talkShown) state.talkShown = 60;
+  var startIdx = Math.max(0, allMsgs.length - state.talkShown);
+  var shown = allMsgs.slice(startIdx);
+
   // 中身が前回の描画から変わっていなければ、一覧は作り直さない。
-  // 作り直すとスクロール位置が一瞬トップ（過去）へ戻り、写真の読み込みに
-  // 合わせて下へ流れていく見え方になる。アプリに戻った時の自動再取得や
-  // 入力に伴う再描画で、読んでいる位置が飛ぶ主因はこれだった。
-  var allMsgs0 = d.messages || [];
   var resolvedMedia = 0, failedMedia = 0;
-  allMsgs0.forEach(function (m) {
+  allMsgs.forEach(function (m) {
     if (!m.media_path) return;
     if (state.mediaUrls[m.media_path]) resolvedMedia++;
     if (state.mediaFailed[m.media_path]) failedMedia++;
   });
-  var lastMsg0 = allMsgs0[allMsgs0.length - 1];
-  var talkSig = [allMsgs0.length, lastMsg0 ? lastMsg0.id : "", (d.comments || []).length,
-    resolvedMedia, failedMedia, state.talkShown || 60, state.me].join("|");
-  if (state._talkSig === talkSig && $("talklist").firstChild) return;
+  var firstMsg = shown[0], lastMsg = shown[shown.length - 1];
+  var talkSig = [allMsgs.length, firstMsg ? firstMsg.id : "", lastMsg ? lastMsg.id : "",
+    (d.comments || []).length, resolvedMedia, failedMedia, state.talkShown, state.me].join("|");
+  if (state._talkSig === talkSig && list.firstChild) return;
   state._talkSig = talkSig;
 
-  var list = $("talklist");
   // 再描画で表示位置が飛ばないよう、直前のスクロール状態を記録しておく。
-  // 一番下付近を見ていたとき（と自分の送信直後）だけ一番下へ合わせ、
-  // 履歴を読んでいる途中なら位置をそのまま保つ（写真の読み込みで
-  // ずれた分は、この後の読み込み時調整で補正する）。
   var prevH = list.scrollHeight, prevT = list.scrollTop, prevC = list.clientHeight;
   var stick = !!state.talkForceBottom || !list.firstChild || (prevH - prevT - prevC < 160)
     || (state.talkPinUntil && Date.now() < state.talkPinUntil);
   state.talkForceBottom = false;
+
+  /* 差分更新：前回の表示分が新しい表示分の連続した一部で、増えた分が
+     末尾だけ・減った分が先頭だけのときは、一覧を作り直さない。
+     作り直すと写真が全部読み込み直しになり、高さが後から伸びて
+     表示位置が下へ流れていく（送信直後に起きていた主因）。 */
+  var dom = state._talkDom;
+  var incr = false, dropN = 0, addFrom = 0;
+  if (dom && list.querySelector(".msg") && dom.shown === state.talkShown && dom.me === state.me && shown.length) {
+    var newIds = shown.map(function (m) { return m.id; });
+    var oldIds = dom.ids;
+    for (var k = 0; k < oldIds.length; k++) {
+      if (newIds[0] !== oldIds[k]) continue;
+      var okc = true;
+      for (var j = 0; j < oldIds.length - k; j++) {
+        if (newIds[j] !== oldIds[k + j]) { okc = false; break; }
+      }
+      if (okc) { incr = true; dropN = k; addFrom = oldIds.length - k; break; }
+    }
+    if (incr && dropN > 0 && !stick) incr = false;
+  }
+  if (incr) {
+    if (dropN > 0) {
+      var msgEls = list.querySelectorAll(".msg");
+      for (var di = 0; di < dropN; di++) {
+        var mel = msgEls[di];
+        if (!mel) break;
+        var prev = mel.previousElementSibling;
+        mel.remove();
+        if (prev && prev.classList && prev.classList.contains("daysep")) {
+          var nxt = prev.nextElementSibling;
+          if (!nxt || !nxt.classList || !nxt.classList.contains("msg") || nxt.dataset.day !== prev.dataset.day) prev.remove();
+        }
+      }
+    }
+    var mb = list.querySelector(".morebtn");
+    if (startIdx > 0) {
+      if (!mb) {
+        mb = document.createElement("button");
+        mb.className = "morebtn";
+        mb.addEventListener("click", function () { state.talkShown += 60; renderTalk(); });
+        list.insertBefore(mb, list.firstChild);
+      }
+      mb.textContent = "まえの話をみる（あと" + startIdx + "件）";
+    } else if (mb) mb.remove();
+    // 既存メッセージのうち、メディアURLやコメント数が変わったものだけ直す
+    var byId = {};
+    shown.forEach(function (m) { byId[m.id] = m; });
+    list.querySelectorAll(".msg").forEach(function (el) {
+      var m = byId[el.dataset.mid];
+      if (!m) return;
+      var curU = m.media_path ? (state.mediaUrls[m.media_path] || "") : "";
+      var failed = m.media_path && state.mediaFailed[m.media_path] ? "1" : "";
+      if ((el.dataset.murl || "") !== curU || (el.dataset.mfailed || "") !== failed) {
+        var nel = talkMsgEl(m);
+        el.replaceWith(nel);
+        talkBindCmt(nel);
+        talkPinMedia(nel, stick);
+        return;
+      }
+      if (m.kind === "photo" || m.kind === "video") {
+        var bar = el.querySelector(".cmtbar");
+        if (bar) {
+          var want = cmtBarHtml(m);
+          if (bar.outerHTML !== want) { bar.outerHTML = want; talkBindCmt(el); }
+        }
+      }
+    });
+    // 末尾に増えた分を足す
+    var nowEls = list.querySelectorAll(".msg");
+    var lastDay = nowEls.length ? nowEls[nowEls.length - 1].dataset.day : "";
+    for (var ai2 = addFrom; ai2 < shown.length; ai2++) {
+      var nm = shown[ai2];
+      if (nm.day !== lastDay) { lastDay = nm.day; list.appendChild(talkSepEl(nm)); }
+      var nel2 = talkMsgEl(nm);
+      list.appendChild(nel2);
+      talkBindCmt(nel2);
+      talkPinMedia(nel2, stick);
+    }
+    if (stick) list.scrollTop = list.scrollHeight;
+    list._faUserMoved = false;
+    state._talkDom = { ids: shown.map(function (m) { return m.id; }), shown: state.talkShown, me: state.me };
+    return;
+  }
+
+  /* ===== ここから全描画（開いた直後・「まえの話をみる」・並びが変わった時） ===== */
   // 履歴閲覧中は、いま見えている先頭のメッセージを目印（アンカー）にしておき、
   // 再描画後も同じメッセージが同じ位置に来るよう合わせる。
   var anchorMs = null, anchorRel = 0;
@@ -2246,9 +2393,6 @@ function renderTalk() {
     }
   }
   list.innerHTML = "";
-  var allMsgs = d.messages || [];
-  if (!state.talkShown) state.talkShown = 60;
-  var startIdx = Math.max(0, allMsgs.length - state.talkShown);
   if (startIdx > 0) {
     var moreBtn = document.createElement("button");
     moreBtn.className = "morebtn";
@@ -2259,42 +2403,22 @@ function renderTalk() {
     });
     list.appendChild(moreBtn);
   }
-  var lastDay = "";
-  allMsgs.slice(startIdx).forEach(function (m) {
-    if (m.day !== lastDay) {
-      lastDay = m.day;
-      var sep = document.createElement("div");
-      sep.className = "daysep"; sep.textContent = dayLabel(m.day);
-      list.appendChild(sep);
+  var lastDay2 = "";
+  shown.forEach(function (m) {
+    if (m.day !== lastDay2) {
+      lastDay2 = m.day;
+      list.appendChild(talkSepEl(m));
     }
-    var el = document.createElement("div");
-    el.className = "msg " + (m.sender === state.me ? "me" : "you");
-    el.dataset.ms = m.created_ms;
-    var html = "<span class='who'>" + esc(NAMES[m.sender]) + "</span>";
-    if (m.kind === "photo") {
-      var u = state.mediaUrls[m.media_path];
-      if (state.mediaFailed[m.media_path]) html += "（写真を表示できなかった）";
-      else if (u) html += "<img src='" + esc(u) + "' alt='写真' data-mpath='" + esc(m.media_path) + "' onerror='onMediaImgError(this)'>";
-      else html += "（写真を読み込み中）";
-    } else if (m.kind === "video") {
-      var vu = state.mediaUrls[m.media_path];
-      html += vu ? "<video src='" + esc(vu) + "' controls playsinline preload='metadata'></video>" : "（動画を読み込み中）";
-    }
-    if (m.body) html += "<span>" + esc(m.body) + "</span>";
-    html += "<span class='tm'>" + timeLabel(m.created_ms) + "</span>";
-    if (m.kind === "photo" || m.kind === "video") html += cmtBarHtml(m);
-    el.innerHTML = html;
-    list.appendChild(el);
+    list.appendChild(talkMsgEl(m));
   });
-  list.querySelectorAll("[data-cmt]").forEach(function (btn) {
-    btn.addEventListener("click", function () { openComments(btn.getAttribute("data-cmt")); });
-  });
+  talkBindCmt(list);
   if (stick) {
     list.scrollTop = list.scrollHeight;
   } else {
     list.scrollTop = prevT;
   }
   list._faUserMoved = false;
+  state._talkDom = { ids: shown.map(function (m) { return m.id; }), shown: state.talkShown, me: state.me };
   // アンカーのメッセージを、再描画前と同じ見た目の位置に戻す。
   var realign = function () {
     if (anchorMs == null) return;
@@ -2306,7 +2430,6 @@ function renderTalk() {
   if (!stick) realign();
   // 写真・動画は読み込みが終わるまで高さが決まらず、後から一覧が伸びる。
   // 伸びたぶんで表示位置がずれないよう、読み込みのたびに合わせ直す。
-  // （iOS Safari にはスクロールアンカリングが無いので、自前でやる必要がある）
   list.querySelectorAll("img, video").forEach(function (el) {
     var adjust = function () {
       if (state.screen !== "talk") return;
@@ -4755,6 +4878,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-10", text: "トークで投稿した時に、画面が戻ってスクロールしてしまうのを直したよ。原因は、送るたびに写真のURLを取り直していて、写真が全部読み込み直しになっていたこと。URLは期限内は使い回すようにして、投稿しても一覧を作り直さず、新しいメッセージを下に足すだけにしたよ" },
   { date: "2026-12-10", text: "ホームの右側（りんごの木の下）に「たからばこ」ができたよ。100本の動画を振り返って見つけた、宝物みたいな場面を集めた場所。しゅんちゃんの仮説と、ありちゃんの言葉をそのまま残してあるよ。新しい宝が見つかったらモコが足していくよ。メニューからも入れるよ" },
   { date: "2026-12-10", text: "ホームの上のバッジが縦に積み上がって画面を占領していたのを直したよ。バッジは横1列になって、増えたら横にスクロールできるよ" },
   { date: "2026-12-09", text: "バッジが12種類増えたよ（ジム・研究所・6か月の家・習慣の部屋・天気）。新しいバッジを取ると紙吹雪でお祝いが出るようになったよ。バッジ1個につき1回「ごほうびガチャ」が回せるようになったよ（バッジの画面の下）。景品は二人が足していけるプールから出て、当たったものは約束として残るよ。モコから最初の景品を5つ入れてあるよ。あと、バッジが増えるほどホームのりんごの木に実が増えるよ" },
