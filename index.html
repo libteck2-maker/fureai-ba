@@ -496,6 +496,14 @@
   .badgegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   /* ご褒美ガチャ */
   .rw-box { margin-top: 18px; background: linear-gradient(#fffdf4, #fdf3d3); border: 3px solid #d8c491; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.1); padding: 12px; }
+  .tr-card { margin-top: 12px; }
+  .tr-date { font-size: 12px; color: #8a7a4a; letter-spacing: .04em; }
+  .tr-title { font-size: 17px; font-weight: bold; margin: 2px 0 8px; }
+  .tr-line { margin: 6px 0; line-height: 1.55; }
+  .tr-who { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 8px; margin-right: 6px; vertical-align: 2px; }
+  .tr-his .tr-who { background: #dcefe2; color: #205c38; }
+  .tr-her .tr-who { background: #fde3ee; color: #8c2f55; }
+  .tr-memo { margin-top: 8px; font-size: 13px; color: #666; line-height: 1.5; border-top: 1px dashed #ddd; padding-top: 7px; }
   .rw-box h3 { margin: 0 0 6px; font-size: 16px; color: #7a5a17; }
   .rw-ticket { font-size: 14px; margin: 4px 0 8px; }
   .rw-ticket b { color: #c9563c; font-size: 17px; }
@@ -911,6 +919,7 @@
     <button data-go="talk">とーく</button>
     <button data-go="diary">にっき</button>
     <button data-go="badges">バッジ</button>
+    <button data-go="treasure">たからばこ</button>
     <button data-go="game">ゲームコーナー</button>
     <button data-go="gym">ジム</button>
     <button data-go="rally">6か月の家</button>
@@ -1040,6 +1049,21 @@
   </div>
   <div class="body-pad" id="habit-body"></div>
   <div class="hb-veil" id="hb-veil"><div class="hb-cf" id="hb-cf"></div></div>
+</div>
+
+<!-- たからばこ -->
+<div class="screen" id="treasure">
+  <div class="topbar">
+    <button data-back>← もどる</button>
+    <span class="ttl">たからばこ</span>
+  </div>
+  <div class="body-pad">
+    <div class="card">
+      <div class="lb">ふたりの たからもの</div>
+      <p class="note">100本の動画を振り返って見つけた、宝物みたいな場面。しゅんちゃんの仮説と、ありちゃんの言葉をそのまま残してあるよ。新しい宝が見つかったら、モコが足していくよ。</p>
+    </div>
+    <div id="treasure-list"></div>
+  </div>
 </div>
 
 <!-- やりたいこと広場 -->
@@ -1582,7 +1606,7 @@ function marksOn(day) {
 }
 
 /* ===== 画面遷移 ===== */
-var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally", "lab", "habit"];
+var SCREENS = ["gate", "home", "talk", "diary", "diaryday", "badges", "photos", "game", "gym", "plaza", "room", "settings", "notices", "cmt", "rally", "lab", "habit", "treasure"];
 function show(name) {
   state.screen = name;
   SCREENS.forEach(function (s) { $(s).classList.toggle("on", s === name); });
@@ -1609,7 +1633,7 @@ function show(name) {
 }
 function renderAll() {
   if (!state.data) return;
-  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis(); renderLab();
+  renderHome(); renderTalk(); renderDiary(); renderBadges(); renderPhotos(); renderGame(); renderGym(); renderSettings(); renderNotices(); renderRally(); renderRallyAxis(); renderLab(); renderTreasure();
   if (state.screen === "cmt" && state.cmtTarget) renderCmtScreen();
   if (state.screen === "habit" && habitView.name !== "detail" && habitView.name !== "form") renderHabit();
   refreshNews();
@@ -2065,6 +2089,8 @@ function renderHome() {
   spotA("31%", "69%", "22%", "17%", "研究所", "lab", function () { show("lab"); });
   bldg("assets/b-habit.png?v=1", "47%", "60%", "19%");
   spot("47%", "60%", "19%", "19%", "習慣の部屋", function () { show("habit"); });
+  bldg("assets/b-treasure.png?v=1", "76.5%", "28.5%", "13.5%");
+  spot("76.5%", "28.5%", "13.5%", "12%", "たからばこ", function () { show("treasure"); });
 
   /* 天気の表現（既存の天気データに連動） */
   var wx = document.createElement("div");
@@ -2675,6 +2701,27 @@ function renderBadges() {
   });
   $("badge-note").innerHTML = (d.badges || []).length ? "" : "<div class='empty'>バッジはまだないよ。記録が貯まると増えていくよ。</div>";
   renderRewards();
+}
+
+/* ===== たからばこ =====
+   100本の動画の掘り下げで見つけた宝物の場面。データは bootstrap の treasures。 */
+function renderTreasure() {
+  var d = state.data; if (!d) return;
+  var list = $("treasure-list"); if (!list) return;
+  var items = d.treasures || [];
+  if (!items.length) {
+    list.innerHTML = "<div class='card'><p class='note'>まだ宝が入ってないよ。</p></div>";
+    return;
+  }
+  list.innerHTML = items.map(function (t) {
+    var html = "<div class='card tr-card'>";
+    html += "<div class='tr-date'>" + esc(t.day || "") + (t.video_label ? " ・ " + esc(t.video_label) : "") + "</div>";
+    html += "<div class='tr-title'>" + esc(t.title || "") + "</div>";
+    if (t.his) html += "<div class='tr-line tr-his'><span class='tr-who'>しゅんちゃん</span>" + esc(t.his) + "</div>";
+    if (t.her) html += "<div class='tr-line tr-her'><span class='tr-who'>ありちゃん</span>" + esc(t.her) + "</div>";
+    if (t.memo) html += "<div class='tr-memo'>" + esc(t.memo) + "</div>";
+    return html + "</div>";
+  }).join("");
 }
 
 /* ===== ご褒美ガチャ =====
@@ -4708,6 +4755,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-10", text: "ホームの右側（りんごの木の下）に「たからばこ」ができたよ。100本の動画を振り返って見つけた、宝物みたいな場面を集めた場所。しゅんちゃんの仮説と、ありちゃんの言葉をそのまま残してあるよ。新しい宝が見つかったらモコが足していくよ。メニューからも入れるよ" },
   { date: "2026-12-10", text: "ホームの上のバッジが縦に積み上がって画面を占領していたのを直したよ。バッジは横1列になって、増えたら横にスクロールできるよ" },
   { date: "2026-12-09", text: "バッジが12種類増えたよ（ジム・研究所・6か月の家・習慣の部屋・天気）。新しいバッジを取ると紙吹雪でお祝いが出るようになったよ。バッジ1個につき1回「ごほうびガチャ」が回せるようになったよ（バッジの画面の下）。景品は二人が足していけるプールから出て、当たったものは約束として残るよ。モコから最初の景品を5つ入れてあるよ。あと、バッジが増えるほどホームのりんごの木に実が増えるよ" },
   { date: "2026-12-09", text: "通知をタップすると、その通知の部屋がそのまま開くようになったよ。トークの通知ならトーク、ジムならジム、研究所なら研究所、タイマーの通知なら6か月の家。コメントの通知は、その写真・動画のコメント画面まで開くよ" },
