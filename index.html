@@ -131,7 +131,6 @@
   .rex-row button { padding: 8px 14px; font-size: 14px; font-weight: 800; border-radius: 99px; border: 2px solid var(--ink); background: #eafaf1; cursor: pointer; font-family: inherit; }
   .rex-row button.rex-clear { background: #fff; color: #b3543f; }
   .rex-label { font-size: 12px; font-weight: 800; color: #5c5342; }
-  .radd-note { font-size: 12px; color: #8a7a5c; margin: 0 0 4px; }
   #rally-save { width: 100%; margin-top: 8px; padding: 12px 0; font-size: 16px; font-weight: 900; border-radius: 12px; border: 2px solid var(--ink); background: var(--accent); color: #fff; cursor: pointer; font-family: inherit; }
   .axis-note { font-size: 12px; color: #7a7a5f; margin: -4px 0 4px; }
   .axis-row { padding: 8px 0 4px; border-top: 1px dashed rgba(46,36,24,.25); }
@@ -4776,10 +4775,6 @@ function renderRally() {
   var logHtml = '<div class="rally-card"><h3>やったことを記録</h3>' + minHtml + rexHtml +
     '<textarea id="rally-in" placeholder="なにをやった？"></textarea>' +
     '<button id="rally-save">記録してスタンプ</button></div>';
-  /* 時間だけ足す（自己申告） */
-  var addHtml = '<div class="rally-card"><h3>時間だけ足す（自己申告）</h3>' +
-    '<p class="radd-note">タイマーなしでやった分を、今日に足すよ</p>' +
-    '<div class="rex-row"><button data-radd="10">+10分</button><button data-radd="30">+30分</button><button data-radd="60">+1時間</button></div></div>';
   /* 積み上げ合計 */
   var grand = { shun: 0, ari: 0 };
   Object.keys(totals).forEach(function (who) {
@@ -4803,7 +4798,6 @@ function renderRally() {
     totalHtml +
     '<div class="rally-card"><h3>タイマー</h3>' + timerHtml + "</div>" +
     logHtml +
-    addHtml +
     '<div class="rally-sheets">' + rallySheetHtml("shun", filledBy.shun, today) + rallySheetHtml("ari", filledBy.ari, today) + "</div>" +
     '<div class="rally-legend"><span class="li"><span class="lg"><span class="st st1"></span></span>まる</span><span class="li"><span class="lg"><span class="st st2"></span></span>よくできた（1日の合計10分〜）</span><span class="li"><span class="lg"><span class="st st3"></span></span>はなまる（1日の合計30分〜）</span></div>' +
     '<div class="rally-card rally-hist"><h3>やってきたこと</h3>' + (hist || '<div class="empty">まだ記録がないよ</div>') + "</div>";
@@ -4822,9 +4816,6 @@ function renderRally() {
       rallyExtra = n === 0 ? 0 : rallyExtra + n;
       renderRally();
     });
-  });
-  body.querySelectorAll("[data-radd]").forEach(function (b) {
-    b.addEventListener("click", function () { rallyAddOnly(parseInt(b.getAttribute("data-radd"), 10)); });
   });
 }
 function rallyStartTimer(min) {
@@ -4851,11 +4842,6 @@ function rallySaveLog() {
     })
     .catch(function () { toast("記録できなかった…もう一度ためしてね"); });
 }
-function rallyAddOnly(min) {
-  rpc("fa_rally_add", { p_secret: state.secret, p_who: state.me, p_body: "自己申告", p_minutes: min })
-    .then(function () { toast(min + "分、今日に足したよ"); return loadAll(); })
-    .catch(function () { toast("足せなかった…もう一度ためしてね"); });
-}
 /* 1秒ごと：ラリー画面でタイマー表示を進める */
 setInterval(function () {
   if (state.screen !== "rally" || !state.data) return;
@@ -4878,6 +4864,7 @@ setInterval(function () {
 }, 1000);
 
 var NOTICES = [
+  { date: "2026-12-12", text: "6か月の家から「時間だけ足す（自己申告）」をなくしたよ。記録のときの「もっとやった分」と同じことができるので、時間は記録にくっつけて足す形だけにしたよ" },
   { date: "2026-12-10", text: "トークで投稿した時に、画面が戻ってスクロールしてしまうのを直したよ。原因は、送るたびに写真のURLを取り直していて、写真が全部読み込み直しになっていたこと。URLは期限内は使い回すようにして、投稿しても一覧を作り直さず、新しいメッセージを下に足すだけにしたよ" },
   { date: "2026-12-10", text: "ホームの右側（りんごの木の下）に「たからばこ」ができたよ。100本の動画を振り返って見つけた、宝物みたいな場面を集めた場所。しゅんちゃんの仮説と、ありちゃんの言葉をそのまま残してあるよ。新しい宝が見つかったらモコが足していくよ。メニューからも入れるよ" },
   { date: "2026-12-10", text: "ホームの上のバッジが縦に積み上がって画面を占領していたのを直したよ。バッジは横1列になって、増えたら横にスクロールできるよ" },
